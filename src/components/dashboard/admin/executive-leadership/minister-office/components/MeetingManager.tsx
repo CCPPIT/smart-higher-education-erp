@@ -24,7 +24,8 @@ import {
   Paperclip,
   Send
 } from 'lucide-react';
-import { useMinisterOfficeStore, useMinisterOfficeActions, useMinisterOfficeState } from '@/stores/minister-office';
+import { useMinisterOfficeStore } from '@/stores/minister-office';
+import { shallow } from 'zustand/shallow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -43,7 +44,13 @@ const MeetingManager: React.FC<MeetingManagerProps> = ({ className }) => {
   const {
     meetings,
     loading
-  } = useMinisterOfficeState();
+  } = useMinisterOfficeStore(
+    (state) => ({
+      meetings: state.meetings,
+      loading: state.loading
+    }),
+    shallow
+  );
 
   const {
     createMeeting,

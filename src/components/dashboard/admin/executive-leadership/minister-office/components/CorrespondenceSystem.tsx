@@ -21,7 +21,7 @@ import {
   Tag,
   Paperclip
 } from 'lucide-react';
-import { useMinisterOfficeStore, useMinisterOfficeActions, useMinisterOfficeState } from '@/stores/minister-office';
+import { useMinisterOfficeState, useMinisterOfficeActions } from '@/stores/minister-office';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -88,6 +88,7 @@ const CorrespondenceSystem: React.FC<CorrespondenceSystemProps> = ({ className }
     try {
       await createCorrespondence({
         ...newCorrespondence,
+        status: 'pending' as const,
         dueDate: newCorrespondence.dueDate ? new Date(newCorrespondence.dueDate) : undefined
       });
 
@@ -295,7 +296,7 @@ const CorrespondenceSystem: React.FC<CorrespondenceSystemProps> = ({ className }
                 </Button>
                 <Button
                   onClick={handleCreateCorrespondence}
-                  disabled={!newCorrespondence.subject || !newCorrespondence.content}
+                  {...(!newCorrespondence.subject || !newCorrespondence.content ? { disabled: true } : {})}
                   className="bg-blue-600 hover:bg-blue-700"
                 >
                   إنشاء المراسلة

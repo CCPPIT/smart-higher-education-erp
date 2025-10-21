@@ -1109,6 +1109,178 @@ export const ministerOfficeRouter = createTRPCRouter({
           pendingSignatures,
         };
       }),
+
+    // إدارة الإحصائيات المخصصة
+    createStat: baseProcedure
+      .input(z.object({
+        title: z.string().min(1, 'العنوان مطلوب'),
+        value: z.string().min(1, 'القيمة مطلوبة'),
+        subtitle: z.string().optional(),
+        icon: z.string().default('Mail'),
+        color: z.string().default('text-blue-600'),
+        trend: z.string().default('+0%'),
+        trendValue: z.number().default(0),
+        progress: z.number().min(0).max(100).optional(),
+        target: z.string().optional(),
+        status: z.enum(['success', 'warning', 'danger', 'info']).default('info'),
+      }))
+      .mutation(async ({ input }) => {
+        return await prisma.ministerStat.create({
+          data: {
+            title: input.title,
+            value: input.value,
+            subtitle: input.subtitle,
+            icon: input.icon,
+            color: input.color,
+            trend: input.trend,
+            trendValue: input.trendValue,
+            progress: input.progress,
+            target: input.target,
+            status: input.status,
+          },
+        });
+      }),
+
+    getCustomStats: baseProcedure
+      .query(async () => {
+        return await prisma.ministerStat.findMany({
+          orderBy: { createdAt: 'desc' },
+        });
+      }),
+
+    updateStat: baseProcedure
+      .input(z.object({
+        id: z.string(),
+        title: z.string().min(1, 'العنوان مطلوب').optional(),
+        value: z.string().min(1, 'القيمة مطلوبة').optional(),
+        subtitle: z.string().optional(),
+        icon: z.string().optional(),
+        color: z.string().optional(),
+        trend: z.string().optional(),
+        trendValue: z.number().optional(),
+        progress: z.number().min(0).max(100).optional(),
+        target: z.string().optional(),
+        status: z.enum(['success', 'warning', 'danger', 'info']).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        return await prisma.ministerStat.update({
+          where: { id },
+          data,
+        });
+      }),
+
+    deleteStat: baseProcedure
+      .input(z.object({
+        id: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        return await prisma.ministerStat.delete({
+          where: { id: input.id },
+        });
+      }),
+  },
+
+  // نظام إدارة الأنشطة والمهام الحديثة
+  activities: {
+    create: baseProcedure
+      .input(z.object({
+        type: z.string().min(1, 'نوع النشاط مطلوب'),
+        title: z.string().min(1, 'عنوان النشاط مطلوب'),
+        description: z.string().optional(),
+        priority: z.enum(['عالي', 'متوسط', 'منخفض']).default('متوسط'),
+        status: z.enum(['pending', 'in-progress', 'completed', 'urgent']).default('pending'),
+        assignee: z.string().optional(),
+        category: z.string().optional(),
+        attachments: z.number().default(0),
+        comments: z.number().default(0),
+        time: z.string().optional(),
+        relatedCorrespondenceId: z.string().optional(),
+        relatedDecisionId: z.string().optional(),
+        relatedMeetingId: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return await prisma.activity.create({
+          data: input,
+        });
+      }),
+
+    getAll: baseProcedure
+      .input(z.object({
+        type: z.string().optional(),
+        status: z.string().optional(),
+        priority: z.string().optional(),
+        category: z.string().optional(),
+        assignee: z.string().optional(),
+        limit: z.number().default(50),
+        offset: z.number().default(0),
+      }))
+      .query(async ({ input }) => {
+        const where: any = {};
+
+        if (input.type) where.type = input.type;
+        if (input.status) where.status = input.status;
+        if (input.priority) where.priority = input.priority;
+        if (input.category) where.category = input.category;
+        if (input.assignee) where.assignee = input.assignee;
+
+        return await prisma.activity.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          take: input.limit,
+          skip: input.offset,
+        });
+      }),
+
+    getById: baseProcedure
+      .input(z.string())
+      .query(async ({ input }) => {
+        return await prisma.activity.findUnique({
+          where: { id: input },
+        });
+      }),
+
+    update: baseProcedure
+      .input(z.object({
+        id: z.string(),
+        type: z.string().optional(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        priority: z.enum(['عالي', 'متوسط', 'منخفض']).optional(),
+        status: z.enum(['pending', 'in-progress', 'completed', 'urgent']).optional(),
+        assignee: z.string().optional(),
+        category: z.string().optional(),
+        attachments: z.number().optional(),
+        comments: z.number().optional(),
+        time: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        return await prisma.activity.update({
+          where: { id },
+          data,
+        });
+      }),
+
+    delete: baseProcedure
+      .input(z.string())
+      .mutation(async ({ input }) => {
+        return await prisma.activity.delete({
+          where: { id: input },
+        });
+      }),
+
+    // جلب الأنشطة الحديثة للنظرة العامة
+    getRecent: baseProcedure
+      .input(z.object({
+        limit: z.number().default(8),
+      }))
+      .query(async ({ input }) => {
+        return await prisma.activity.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: input.limit,
+        });
+      }),
   },
 
   // التحليلات المتقدمة والتنبؤية
@@ -1256,6 +1428,152 @@ export const ministerOfficeRouter = createTRPCRouter({
 
   // نظام إدارة الوثائق والملفات الذكي
   documents: documentsRouter,
+
+  // نظام التنبيهات والإشعارات
+  notifications: {
+    create: baseProcedure
+      .input(z.object({
+        id: z.string(),
+        title: z.string().min(1, 'عنوان التنبيه مطلوب').max(200, 'العنوان يجب أن يكون أقل من 200 حرف'),
+        message: z.string().min(1, 'رسالة التنبيه مطلوبة').max(1000, 'الرسالة يجب أن تكون أقل من 1000 حرف'),
+        type: z.enum(['info', 'success', 'warning', 'error', 'update']),
+        priority: z.enum(['low', 'medium', 'high', 'critical']),
+        status: z.enum(['active', 'read', 'archived', 'dismissed']),
+        category: z.enum(['system', 'academic', 'administrative', 'financial', 'technical']),
+        targetAudience: z.enum(['all', 'students', 'teachers', 'admins', 'parents']),
+        isRead: z.boolean().default(false),
+        isPersistent: z.boolean().default(false),
+        expiresAt: z.date().optional(),
+        createdAt: z.date(),
+        updatedAt: z.date(),
+        createdBy: z.string().min(1, 'اسم المنشئ مطلوب'),
+        metadata: z.object({
+          actionUrl: z.string().url().optional(),
+          relatedEntityId: z.string().optional(),
+          tags: z.array(z.string()).default([]),
+        }).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return {
+          id: input.id,
+          ...input,
+        };
+      }),
+
+    getAll: baseProcedure
+      .query(async () => {
+        return [
+          {
+            id: 'notification-1',
+            title: 'تحديث نظام التعليم الرقمي',
+            message: 'تم تحديث نظام التعليم الرقمي بنجاح مع إضافة ميزات جديدة لتحسين تجربة التعلم',
+            type: 'success' as const,
+            priority: 'medium' as const,
+            status: 'active' as const,
+            category: 'technical' as const,
+            targetAudience: 'all' as const,
+            isRead: false,
+            isPersistent: false,
+            createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+            updatedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+            createdBy: 'النظام',
+            metadata: {
+              tags: ['تحديث', 'تعليم رقمي', 'ميزات جديدة'],
+            },
+          },
+          {
+            id: 'notification-2',
+            title: 'اجتماع مجلس الوزراء',
+            message: 'سيتم عقد اجتماع مجلس الوزراء يوم الخميس المقبل لبحث تطوير التعليم العالي',
+            type: 'info' as const,
+            priority: 'high' as const,
+            status: 'active' as const,
+            category: 'administrative' as const,
+            targetAudience: 'admins' as const,
+            isRead: true,
+            isPersistent: false,
+            createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+            updatedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+            createdBy: 'مدير المكتب',
+            metadata: {
+              tags: ['اجتماع', 'مجلس الوزراء', 'تعليم عالي'],
+            },
+          },
+          {
+            id: 'notification-3',
+            title: 'تقرير أداء شهري',
+            message: 'تم إنجاز تقرير الأداء الشهري وهو متاح للمراجعة',
+            type: 'info' as const,
+            priority: 'low' as const,
+            status: 'read' as const,
+            category: 'academic' as const,
+            targetAudience: 'teachers' as const,
+            isRead: true,
+            isPersistent: false,
+            createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+            updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+            createdBy: 'مدير الأكاديمي',
+            metadata: {
+              tags: ['تقرير', 'أداء', 'شهري'],
+            },
+          }
+        ];
+      }),
+
+    markAsRead: baseProcedure
+      .input(z.object({
+        id: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        return {
+          id: input.id,
+          isRead: true,
+          updatedAt: new Date().toISOString(),
+        };
+      }),
+
+    updateStatus: baseProcedure
+      .input(z.object({
+        id: z.string(),
+        status: z.enum(['active', 'read', 'archived', 'dismissed']),
+      }))
+      .mutation(async ({ input }) => {
+        return {
+          id: input.id,
+          status: input.status,
+          updatedAt: new Date().toISOString(),
+        };
+      }),
+
+    delete: baseProcedure
+      .input(z.object({
+        id: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        return { id: input.id };
+      }),
+
+    markAllAsRead: baseProcedure
+      .mutation(async () => {
+        return [
+          {
+            id: 'notification-1',
+            isRead: true,
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: 'notification-2',
+            isRead: true,
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: 'notification-3',
+            isRead: true,
+            updatedAt: new Date().toISOString(),
+          }
+        ];
+      }),
+  },
 });
 
 export type MinisterOfficeRouter = typeof ministerOfficeRouter;

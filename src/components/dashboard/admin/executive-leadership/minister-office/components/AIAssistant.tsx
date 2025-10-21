@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bot,
@@ -18,7 +18,8 @@ import {
   ThumbsUp,
   ThumbsDown
 } from 'lucide-react';
-import { useMinisterOfficeStore, useMinisterOfficeActions, useMinisterOfficeState } from '@/stores/minister-office';
+import { useMinisterOfficeStore } from '@/stores/minister-office';
+import type { AiAssistant } from '@/stores/minister-office';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,15 +33,21 @@ interface AIAssistantProps {
 }
 
 const AIAssistant: React.FC<AIAssistantProps> = ({ className }) => {
-  const {
-    aiAssistantHistory,
-    loading
-  } = useMinisterOfficeState();
+  const storeState = useMinisterOfficeStore(); // استخراج الحالة الكاملة من الـ store في المستوى الأعلى
+
+  const storeData = useMemo(() => ({
+    aiAssistantHistory: storeState.aiAssistantHistory,
+    loading: storeState.loading,
+  }), [storeState.aiAssistantHistory, storeState.loading]); // استخدام useMemo للكائن المرجع فقط
+
+  const actionsData = useMemo(() => storeState.actions, [storeState.actions]); // تخزين الإجراءات فقط
+
+  const { aiAssistantHistory, loading } = storeData; // استخراج البيانات من الكائن المُخزن
 
   const {
     askAIAssistant,
     fetchAIAssistantHistory
-  } = useMinisterOfficeActions();
+  } = actionsData;
 
   const [activeTab, setActiveTab] = useState('chat');
   const [currentMessage, setCurrentMessage] = useState('');
@@ -49,7 +56,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ className }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchAIAssistantHistory({ limit: 50, offset: 0 });
+    fetchAIAssistantHistory();
   }, [fetchAIAssistantHistory]);
 
   useEffect(() => {
@@ -354,7 +361,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ className }) => {
               <ScrollArea className="h-[400px]">
                 <div className="space-y-4">
                   {aiAssistantHistory.length > 0 ? (
-                    aiAssistantHistory.map((item) => (
+                    aiAssistantHistory.map((item: AiAssistant) => (
                       <motion.div
                         key={item.id}
                         initial={{ opacity: 0, y: 10 }}
