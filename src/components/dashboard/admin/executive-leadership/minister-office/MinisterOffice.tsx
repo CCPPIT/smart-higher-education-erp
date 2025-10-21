@@ -37,6 +37,7 @@ import {
   EventsConferencesManager,
   EnvironmentalSustainabilityMonitor
 } from './components';
+import MinisterStats_enhanced from './components/MinisterStats_enhanced';
 
 export default function MinisterOffice() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -54,7 +55,7 @@ export default function MinisterOffice() {
 
         {/* تبويبات مكتب الوزير */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8 gap-1 overflow-x-auto">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1 overflow-x-auto p-1">
             <TabsTrigger value="overview" className="text-xs lg:text-sm">نظرة عامة</TabsTrigger>
             <TabsTrigger value="correspondence" className="text-xs lg:text-sm">المراسلات</TabsTrigger>
             <TabsTrigger value="decisions" className="text-xs lg:text-sm">القرارات</TabsTrigger>
@@ -84,17 +85,32 @@ export default function MinisterOffice() {
 
           {/* تبويب النظرة العامة */}
           <TabsContent value="overview" className="space-y-8">
-            <MinisterStats />
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <RecentActivities />
-              <UpcomingMeetings />
+            {/* الإحصائيات الرئيسية - تأخذ العرض الكامل */}
+            <div className="w-full">
+              <MinisterStats_enhanced />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <AISuggestions />
-              <Notifications />
-              <PredictiveAlerts />
+            {/* الأنشطة والاجتماعات */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="w-full lg:min-h-[500px]">
+                <RecentActivities />
+              </div>
+              <div className="w-full lg:min-h-[500px]">
+                <UpcomingMeetings />
+              </div>
+            </div>
+
+            {/* الاقتراحات والتنبيهات والإشعارات */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="w-full lg:min-h-[500px]">
+                <AISuggestions />
+              </div>
+              <div className="w-full lg:min-h-[500px]">
+                <Notifications />
+              </div>
+              <div className="w-full lg:min-h-[500px]">
+                <PredictiveAlerts />
+              </div>
             </div>
           </TabsContent>
 

@@ -23,7 +23,8 @@ import {
   ArrowDownRight,
   Minus
 } from 'lucide-react';
-import { useMinisterOfficeStore, useMinisterOfficeActions, useMinisterOfficeState } from '@/stores/minister-office';
+import { useMinisterOfficeStore } from '@/stores/minister-office';
+import { shallow } from 'zustand/shallow';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,7 +39,13 @@ const PerformanceAnalytics: React.FC<PerformanceAnalyticsProps> = ({ className }
   const {
     analytics,
     loading
-  } = useMinisterOfficeState();
+  } = useMinisterOfficeStore(
+    (state) => ({
+      analytics: state.analytics,
+      loading: state.loading
+    }),
+    shallow
+  );
 
   const {
     generateAnalytics,

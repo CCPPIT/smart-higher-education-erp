@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Activity, Home, Building2, Users, TrendingUp, Crown, FileText, CheckSquare, Calendar, Bot, Bell, Archive, PieChart, Settings, Shield, Lock, Database, Globe, UserCheck, Star, AlertTriangle, CheckCircle, Scale, Target, MessageSquare, Award, Zap, Cpu, Book, Hand, Eye, RotateCcw, Building, BookOpen, Leaf, RefreshCw } from 'lucide-react';
+import { Activity, Home, Building2, Users, TrendingUp, Crown, FileText, CheckSquare, Calendar, Bot, Bell, Archive, PieChart, Settings, Shield, Lock, Database, Globe, UserCheck, Star, AlertTriangle, CheckCircle, Scale, Target, MessageSquare, Award, Zap, Cpu, Book, Hand, Eye, RotateCcw, Building, BookOpen, Leaf, RefreshCw, Brain } from 'lucide-react';
 import { SidebarNavigationItem } from './SidebarNavigationItem';
 import { usePathname } from 'next/navigation';
 
@@ -174,6 +174,27 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = React.memo(({
         { id: 'cybersecurity', title: 'إدارة الأمن السيبراني', icon: Shield, href: '/dashboard/admin/executive-leadership/cybersecurity' },
         { id: 'knowledge-management', title: 'إدارة إدارة المعرفة', icon: BookOpen, href: '/dashboard/admin/executive-leadership/knowledge-management' },
         { id: 'mega-projects', title: 'إدارة المشاريع الكبرى', icon: Settings, href: '/dashboard/admin/executive-leadership/mega-projects' },
+
+        // فئات التعليم الجامعي الجديدة
+        { id: 'higher-education-affairs', title: 'التعليم الجامعي', icon: BookOpen, href: '/dashboard/higher-education-affairs', badge: 'رئيسي' },
+        { id: 'private-community-education', title: 'التعليم الأهلي والخاص', icon: Building2, href: '/dashboard/private-community-education' },
+        { id: 'students-scholarships', title: 'شؤون الطلاب والابتعاث', icon: Users, href: '/dashboard/students-scholarships' },
+        { id: 'research-innovation', title: 'البحث العلمي والابتكار', icon: Zap, href: '/dashboard/research-innovation' },
+        { id: 'digital-transformation-it', title: 'التحول الرقمي والتقنيات', icon: Cpu, href: '/dashboard/digital-transformation-it' },
+        { id: 'human-resources-academic', title: 'الموارد البشرية والتعليم الأكاديمي', icon: Users, href: '/dashboard/human-resources-academic' },
+        { id: 'finance-budgeting', title: 'المالية والموازنات', icon: PieChart, href: '/dashboard/finance-budgeting' },
+        { id: 'legal-compliance', title: 'الشؤون القانونية والتشريعات', icon: Scale, href: '/dashboard/legal-compliance' },
+        { id: 'strategic-planning-institutional', title: 'التخطيط الاستراتيجي والأداء المؤسسي', icon: Target, href: '/dashboard/strategic-planning-institutional' },
+        { id: 'international-relations-academic', title: 'العلاقات الدولية والتعاون الأكاديمي', icon: Globe, href: '/dashboard/international-relations-academic' },
+        { id: 'admissions-academic-registration', title: 'القبول والتسجيل الأكاديمي', icon: UserCheck, href: '/dashboard/admissions-academic-registration' },
+        { id: 'universities-colleges-management', title: 'شؤون الجامعات والكليات', icon: Building2, href: '/dashboard/universities-colleges-management' },
+        { id: 'media-institutional-communication', title: 'التواصل والإعلام المؤسسي', icon: MessageSquare, href: '/dashboard/media-institutional-communication' },
+        { id: 'quality-accreditation', title: 'الجودة والاعتماد الأكاديمي', icon: Award, href: '/dashboard/quality-accreditation' },
+        { id: 'sustainability-social-responsibility', title: 'الاستدامة والمسؤولية المؤسسية', icon: Leaf, href: '/dashboard/sustainability-social-responsibility' },
+        { id: 'cybersecurity-data-governance', title: 'الأمن السيبراني وحوكمة البيانات', icon: Shield, href: '/dashboard/cybersecurity-data-governance' },
+        { id: 'projects-national-initiatives', title: 'إدارة المشاريع والمبادرات الوطنية', icon: Target, href: '/dashboard/projects-national-initiatives' },
+        { id: 'ai-services-data-analytics', title: 'خدمات الذكاء الاصطناعي والتحليل', icon: Brain, href: '/dashboard/ai-services-data-analytics' },
+        { id: 'monitoring-internal-audit', title: 'المتابعة والمراجعة الداخلية', icon: CheckCircle, href: '/dashboard/monitoring-internal-audit' },
       ]
     },
     // {

@@ -20,7 +20,9 @@ export default function RootLayout({
     <html lang="ar" dir="rtl"
     suppressHydrationWarning
     >
-      <body className={inter.className}>
+      <body className={inter.className}
+      suppressHydrationWarning
+      >
         <TRPCProvider>
           <MainLayout>
 

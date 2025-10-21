@@ -167,7 +167,7 @@ interface Archive {
   createdAt: Date;
 }
 
-interface AiAssistant {
+export interface AiAssistant {
   id: string;
   query: string;
   response: string;
@@ -178,6 +178,35 @@ interface AiAssistant {
   processingTime: number;
   modelUsed: string;
   timestamp: Date;
+}
+
+// واجهة اقتراحات الذكاء الاصطناعي
+export interface AISuggestion {
+  id: string;
+  title: string;
+  description: string;
+  category: 'decision' | 'policy' | 'optimization' | 'innovation' | 'efficiency';
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  status: 'pending' | 'approved' | 'rejected' | 'implemented' | 'archived';
+  aiGenerated: boolean;
+  confidence: number;
+  impact: 'low' | 'medium' | 'high' | 'transformational';
+  effort: 'minimal' | 'moderate' | 'significant' | 'extensive';
+  timeframe: 'immediate' | 'short' | 'medium' | 'long';
+  tags: string[];
+  relatedData?: any[];
+  metrics?: {
+    expectedImprovement?: number;
+    cost?: number;
+    roi?: number;
+  };
+  approvedBy?: string;
+  approvedAt?: Date;
+  implementedAt?: Date;
+  rejectedAt?: Date;
+  rejectionReason?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 interface PerformanceAnalytics {
@@ -207,6 +236,7 @@ interface MinisterOfficeState {
   digitalSignatures: DigitalSignature[];
   archives: Archive[];
   aiAssistantHistory: AiAssistant[];
+  aiSuggestions: AISuggestion[];
   analytics: PerformanceAnalytics[];
 
   // حالة التحميل
@@ -221,6 +251,7 @@ interface MinisterOfficeState {
     digitalSignatures: boolean;
     archives: boolean;
     aiAssistant: boolean;
+    aiSuggestions: boolean;
     analytics: boolean;
     dashboard: boolean;
   };
@@ -237,6 +268,7 @@ interface MinisterOfficeState {
     digitalSignatures: string | null;
     archives: string | null;
     aiAssistant: string | null;
+    aiSuggestions: string | null;
     analytics: string | null;
     dashboard: string | null;
   };
@@ -267,6 +299,9 @@ interface MinisterOfficeState {
     addCorrespondence: (correspondence: MinisterCorrespondence) => void;
     updateCorrespondence: (id: string, updates: Partial<MinisterCorrespondence>) => void;
     removeCorrespondence: (id: string) => void;
+    createCorrespondence: (correspondenceData: Omit<MinisterCorrespondence, 'id' | 'createdAt' | 'updatedAt'>) => Promise<MinisterCorrespondence>;
+    fetchCorrespondences: (filters?: any) => Promise<void>;
+    deleteCorrespondence: (id: string) => Promise<void>;
 
     // إدارة القرارات - دوال tRPC
     createDecision: (decisionData: Omit<MinisterDecision, 'id' | 'createdAt' | 'updatedAt'>) => Promise<MinisterDecision>;
@@ -313,6 +348,17 @@ interface MinisterOfficeState {
     addAiAssistantMessage: (message: AiAssistant) => void;
     askAIAssistant: (data: { query: string; context?: any }) => Promise<AiAssistant>;
     fetchAIAssistantHistory: (filters?: any) => Promise<void>;
+
+    // إدارة اقتراحات الذكاء الاصطناعي
+    setAISuggestions: (suggestions: AISuggestion[]) => void;
+    addAISuggestion: (suggestion: AISuggestion) => void;
+    updateAISuggestion: (id: string, updates: Partial<AISuggestion>) => void;
+    removeAISuggestion: (id: string) => void;
+    approveAISuggestion: (id: string, approvedBy: string) => void;
+    rejectAISuggestion: (id: string, reason: string) => void;
+    implementAISuggestion: (id: string) => void;
+    generateAISuggestions: (data: { context: string; category?: string; count?: number }) => Promise<AISuggestion[]>;
+    fetchAISuggestions: (filters?: any) => Promise<void>;
 
     // إدارة التحليلات
     setAnalytics: (analytics: PerformanceAnalytics[]) => void;
@@ -361,6 +407,7 @@ const initialState = {
   digitalSignatures: [],
   archives: [],
   aiAssistantHistory: [],
+  aiSuggestions: [],
   analytics: [],
   loading: {
     correspondence: false,
@@ -373,6 +420,7 @@ const initialState = {
     digitalSignatures: false,
     archives: false,
     aiAssistant: false,
+    aiSuggestions: false,
     analytics: false,
     dashboard: false,
   },
@@ -387,6 +435,7 @@ const initialState = {
     digitalSignatures: null,
     archives: null,
     aiAssistant: null,
+    aiSuggestions: null,
     analytics: null,
     dashboard: null,
   },
@@ -401,38 +450,65 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
       (set, get) => ({
         ...initialState,
         actions: {
-          // إدارة المراسلات
-          setCorrespondence: (correspondence) =>
-            set({ correspondence }, false, 'setCorrespondence'),
-
-          addCorrespondence: (correspondence) =>
+          // إدارة المراسلات - دوال tRPC
+          createCorrespondence: async (correspondenceData) => {
+            // هنا سيتم استدعاء tRPC
+            // للآن سنضيف المراسلة محلياً
+            const newCorrespondence = {
+              id: `correspondence-${Date.now()}`,
+              ...correspondenceData,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
             set(
               (state) => ({
-                correspondence: [correspondence, ...state.correspondence],
+                correspondence: [newCorrespondence, ...state.correspondence],
               }),
               false,
-              'addCorrespondence'
-            ),
+              'createCorrespondence'
+            );
+            return newCorrespondence;
+          },
+
+          fetchCorrespondences: async (filters?: any) => {
+            set({ loading: { ...get().loading, correspondence: true } });
+            try {
+              const result = await trpc.ministerOffice.correspondence.getAll.query({
+                limit: filters?.limit || 50,
+                offset: filters?.offset || 0,
+                status: filters?.status,
+                priority: filters?.priority,
+                category: filters?.category
+              });
+              set({ correspondence: result }, false, 'fetchCorrespondences');
+            } catch (error) {
+              set({ errors: { ...get().errors, correspondence: error instanceof Error ? error.message : 'خطأ غير معروف' } });
+            } finally {
+              set({ loading: { ...get().loading, correspondence: false } });
+            }
+          },
 
           updateCorrespondence: (id, updates) =>
             set(
               (state) => ({
                 correspondence: state.correspondence.map((item) =>
-                  item.id === id ? { ...item, ...updates } : item
+                  item.id === id ? { ...item, ...updates, updatedAt: new Date() } : item
                 ),
               }),
               false,
               'updateCorrespondence'
             ),
 
-          removeCorrespondence: (id) =>
+          deleteCorrespondence: async (id: string) => {
+            // هنا سيتم استدعاء tRPC
             set(
               (state) => ({
                 correspondence: state.correspondence.filter((item) => item.id !== id),
               }),
               false,
-              'removeCorrespondence'
-            ),
+              'deleteCorrespondence'
+            );
+          },
 
           // إدارة القرارات - دوال tRPC
           createDecision: async (decisionData) => {
@@ -454,7 +530,7 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
             return newDecision;
           },
 
-          fetchDecisions: async (filters) => {
+          fetchDecisions: async (filters?: any) => {
             set({ loading: { ...get().loading, decisions: true } });
             try {
               const result = await trpc.ministerOffice.decisions.getAll.query({
@@ -483,7 +559,7 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
               'updateDecision'
             ),
 
-          deleteDecision: async (id) => {
+          deleteDecision: async (id: string) => {
             // هنا سيتم استدعاء tRPC
             set(
               (state) => ({
@@ -495,10 +571,10 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
           },
 
           // إدارة الاجتماعات
-          setMeetings: (meetings) =>
+          setMeetings: (meetings: MinisterMeeting[]) =>
             set({ meetings }, false, 'setMeetings'),
 
-          addMeeting: (meeting) =>
+          addMeeting: (meeting: MinisterMeeting) =>
             set(
               (state) => ({
                 meetings: [meeting, ...state.meetings],
@@ -507,7 +583,7 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
               'addMeeting'
             ),
 
-          updateMeeting: (id, updates) =>
+          updateMeeting: (id: string, updates: Partial<MinisterMeeting>) =>
             set(
               (state) => ({
                 meetings: state.meetings.map((item) =>
@@ -518,7 +594,7 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
               'updateMeeting'
             ),
 
-          removeMeeting: (id) =>
+          removeMeeting: (id: string) =>
             set(
               (state) => ({
                 meetings: state.meetings.filter((item) => item.id !== id),
@@ -593,7 +669,7 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
               'removeAlert'
             ),
 
-          fetchActiveAlerts: async (filters) => {
+          fetchActiveAlerts: async (filters?: any) => {
             set({ loading: { ...get().loading, alerts: true } });
             try {
               // هنا سيتم استدعاء tRPC لجلب التنبيهات النشطة
@@ -816,6 +892,238 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
             }
           },
 
+          // ==============================================================================================
+          // وظائف إدارة اقتراحات الذكاء الاصطناعي (CRUD Operations)
+          // ==============================================================================================
+
+          /**
+           * إعداد قائمة الاقتراحات الجديدة في الـ store
+           * @param suggestions - مصفوفة من الاقتراحات الجديدة
+           * استخدام: لتحديث قائمة الاقتراحات بالكامل أو إعادة تعيينها
+           */
+          setAISuggestions: (suggestions) =>
+            set({ aiSuggestions: suggestions }, false, 'setAISuggestions'),
+
+          /**
+           * إضافة اقتراح جديد إلى قائمة الاقتراحات
+           * @param suggestion - كائن الاقتراح الجديد الذي سيتم إضافته
+           * استخدام: لإضافة اقتراح واحد إلى بداية القائمة
+           * مثال: addAISuggestion(newSuggestion)
+           */
+          addAISuggestion: (suggestion) =>
+            set(
+              (state) => ({
+                aiSuggestions: [suggestion, ...state.aiSuggestions], // إضافة الاقتراح في بداية القائمة
+              }),
+              false,
+              'addAISuggestion'
+            ),
+
+          /**
+           * تحديث اقتراح موجود في القائمة
+           * @param id - معرف الاقتراح الذي سيتم تحديثه
+           * @param updates - الكائن يحتوي على التحديثات المطلوبة
+           * استخدام: لتعديل بيانات اقتراح محدد مع الحفاظ على باقي البيانات
+           * مثال: updateAISuggestion('suggestion-id', { status: 'approved', approvedAt: new Date() })
+           */
+          updateAISuggestion: (id, updates) =>
+            set(
+              (state) => ({
+                aiSuggestions: state.aiSuggestions.map((item) =>
+                  item.id === id ? { ...item, ...updates, updatedAt: new Date() } : item // تحديث التاريخ أيضاً
+                ),
+              }),
+              false,
+              'updateAISuggestion'
+            ),
+
+          /**
+           * حذف اقتراح من القائمة
+           * @param id - معرف الاقتراح الذي سيتم حذفه
+           * استخدام: لحذف اقتراح محدد من قاعدة البيانات والـ store
+           * مثال: removeAISuggestion('suggestion-id')
+           */
+          removeAISuggestion: (id) =>
+            set(
+              (state) => ({
+                aiSuggestions: state.aiSuggestions.filter((item) => item.id !== id), // فلترة وحذف الاقتراح المحدد
+              }),
+              false,
+              'removeAISuggestion'
+            ),
+
+          /**
+           * الموافقة على اقتراح معلق وتحويله إلى معتمد
+           * @param id - معرف الاقتراح المراد الموافقة عليه
+           * @param approvedBy - اسم الشخص الذي قام بالموافقة
+           * استخدام: لتغيير حالة الاقتراح من معلق إلى معتمد مع تسجيل الموافق
+           * مثال: approveAISuggestion('suggestion-id', 'مدير عام المكتب')
+           */
+          approveAISuggestion: (id, approvedBy) =>
+            set(
+              (state) => ({
+                aiSuggestions: state.aiSuggestions.map((item) =>
+                  item.id === id
+                    ? {
+                        ...item,
+                        status: 'approved' as const, // تغيير الحالة إلى معتمدة
+                        approvedBy, // تسجيل اسم الموافق
+                        approvedAt: new Date(), // تاريخ الموافقة
+                        updatedAt: new Date(), // تحديث تاريخ آخر تعديل
+                      }
+                    : item
+                ),
+              }),
+              false,
+              'approveAISuggestion'
+            ),
+
+          /**
+           * رفض اقتراح معلق مع توضيح سبب الرفض
+           * @param id - معرف الاقتراح المراد رفضه
+           * @param reason - سبب رفض الاقتراح
+           * استخدام: لتغيير حالة الاقتراح من معلق إلى مرفوض مع تسجيل السبب
+           * مثال: rejectAISuggestion('suggestion-id', 'الاقتراح غير مناسب للسياسات الحالية')
+           */
+          rejectAISuggestion: (id, reason) =>
+            set(
+              (state) => ({
+                aiSuggestions: state.aiSuggestions.map((item) =>
+                  item.id === id
+                    ? {
+                        ...item,
+                        status: 'rejected' as const, // تغيير الحالة إلى مرفوضة
+                        rejectedAt: new Date(), // تاريخ الرفض
+                        rejectionReason: reason, // سبب الرفض
+                        updatedAt: new Date(), // تحديث تاريخ آخر تعديل
+                      }
+                    : item
+                ),
+              }),
+              false,
+              'rejectAISuggestion'
+            ),
+
+          /**
+           * تنفيذ اقتراح معتمد وتحويله إلى منفذ
+           * @param id - معرف الاقتراح المراد تنفيذه
+           * استخدام: لتغيير حالة الاقتراح المعتمد إلى منفذ مع تسجيل تاريخ التنفيذ
+           * مثال: implementAISuggestion('suggestion-id')
+           */
+          implementAISuggestion: (id) =>
+            set(
+              (state) => ({
+                aiSuggestions: state.aiSuggestions.map((item) =>
+                  item.id === id
+                    ? {
+                        ...item,
+                        status: 'implemented' as const, // تغيير الحالة إلى منفذة
+                        implementedAt: new Date(), // تاريخ التنفيذ
+                        updatedAt: new Date(), // تحديث تاريخ آخر تعديل
+                      }
+                    : item
+                ),
+              }),
+              false,
+              'implementAISuggestion'
+            ),
+
+          /**
+           * توليد اقتراحات جديدة بالذكاء الاصطناعي بناءً على السياق المحدد
+           * @param data - البيانات المطلوبة لتوليد الاقتراحات
+           * @param data.context - السياق أو الموضوع المطلوب توليد اقتراحات حوله
+           * @param data.category - الفئة المحددة للاقتراحات (اختيارية)
+           * @param data.count - عدد الاقتراحات المطلوب توليدها (افتراضياً 3)
+           * استخدام: لتوليد اقتراحات ذكية جديدة بناءً على تحليل البيانات والنماذج
+           * مثال: generateAISuggestions({ context: 'تحسين الأداء', category: 'efficiency', count: 5 })
+           */
+          generateAISuggestions: async (data) => {
+            // تعيين حالة التحميل للاقتراحات كصحيحة لبدء عملية التوليد
+            set({ loading: { ...get().loading, aiSuggestions: true } });
+            try {
+              // محاكاة استدعاء خدمة الذكاء الاصطناعي لتوليد الاقتراحات (في الإنتاج سيتم استدعاء API حقيقي)
+              await new Promise(resolve => setTimeout(resolve, 2000));
+
+              // إعداد مصفوفة فارغة للاقتراحات الجديدة
+              const suggestions: AISuggestion[] = [];
+
+              // تعريف الفئات والأولويات والتأثيرات والجهود والإطارات الزمنية الممكنة
+              const categories = ['decision', 'policy', 'optimization', 'innovation', 'efficiency'];
+              const priorities = ['low', 'medium', 'high'];
+              const impacts = ['low', 'medium', 'high', 'transformational'];
+              const efforts = ['minimal', 'moderate', 'significant'];
+              const timeframes = ['immediate', 'short', 'medium', 'long'];
+
+              // توليد الاقتراحات بالعدد المطلوب
+              for (let i = 0; i < (data.count || 3); i++) {
+                // إنشاء كائن اقتراح جديد مع بيانات عشوائية واقعية
+                const suggestion: AISuggestion = {
+                  id: `suggestion-${Date.now()}-${i}`, // معرف فريد يعتمد على الوقت والفهرس
+                  title: `اقتراح ذكي ${i + 1}: تحسين ${data.context}`, // عنوان مميز للاقتراح
+                  description: `اقتراح مفصل لتحسين ${data.context} بناءً على تحليل البيانات والنماذج الذكية. يتضمن خطوات عملية واضحة للتنفيذ.`, // وصف شامل للاقتراح
+                  category: (data.category as any) || categories[Math.floor(Math.random() * categories.length)], // فئة عشوائية أو محددة
+                  priority: priorities[Math.floor(Math.random() * priorities.length)] as any, // أولوية عشوائية
+                  status: 'pending', // الحالة الأولية للاقتراح الجديد
+                  aiGenerated: true, // تحديد أن هذا اقتراح مولد بالذكاء الاصطناعي
+                  confidence: Math.random() * 0.3 + 0.7, // مستوى ثقة عشوائي بين 70-100%
+                  impact: impacts[Math.floor(Math.random() * impacts.length)] as any, // مستوى التأثير العشوائي
+                  effort: efforts[Math.floor(Math.random() * efforts.length)] as any, // مستوى الجهد العشوائي
+                  timeframe: timeframes[Math.floor(Math.random() * timeframes.length)] as any, // الإطار الزمني العشوائي
+                  tags: ['ذكاء اصطناعي', 'تحسين', 'كفاءة'], // وسوم افتراضية للاقتراح
+                  metrics: { // مقاييس الأداء المتوقعة
+                    expectedImprovement: Math.floor(Math.random() * 50) + 10, // تحسن متوقع بين 10-60%
+                    cost: Math.floor(Math.random() * 10000) + 1000, // تكلفة عشوائية بين 1000-11000 ريال
+                    roi: Math.random() * 5 + 1, // عائد على الاستثمار بين 1-6 أضعاف
+                  },
+                  createdAt: new Date(), // تاريخ إنشاء الاقتراح
+                  updatedAt: new Date(), // تاريخ آخر تحديث
+                };
+                suggestions.push(suggestion); // إضافة الاقتراح إلى المصفوفة
+              }
+
+              // إضافة الاقتراحات الجديدة إلى بداية القائمة الحالية في الـ store
+              set(
+                (state) => ({
+                  aiSuggestions: [...suggestions, ...state.aiSuggestions],
+                }),
+                false,
+                'generateAISuggestions'
+              );
+
+              // إرجاع الاقتراحات الجديدة للاستخدام في المكونات الأخرى
+              return suggestions;
+            } catch (error) {
+              // في حالة حدوث خطأ، قم بتسجيل رسالة الخطأ في حالة الأخطاء
+              set({ errors: { ...get().errors, aiSuggestions: error instanceof Error ? error.message : 'خطأ غير معروف' } });
+              throw error; // رمي الخطأ للتعامل معه في المكون المستدعي
+            } finally {
+              // تعيين حالة التحميل كخطأ بعد انتهاء العملية سواء نجحت أو فشلت
+              set({ loading: { ...get().loading, aiSuggestions: false } });
+            }
+          },
+
+          /**
+           * جلب قائمة الاقتراحات من الخادم مع الفلاتر المحددة
+           * @param filters - فلاتر البحث والتصفية (اختيارية)
+           * استخدام: لتحديث قائمة الاقتراحات من الخادم عند الحاجة
+           * مثال: fetchAISuggestions({ status: 'pending', category: 'optimization' })
+           */
+          fetchAISuggestions: async (filters) => {
+            // تعيين حالة التحميل للاقتراحات كصحيحة لبدء عملية الجلب
+            set({ loading: { ...get().loading, aiSuggestions: true } });
+            try {
+              // محاكاة استدعاء API لجلب الاقتراحات (في الإنتاج سيتم استدعاء tRPC أو REST API)
+              await new Promise(resolve => setTimeout(resolve, 1000));
+              // في هذه المرحلة، البيانات ستكون موجودة بالفعل في الـ state من العمليات السابقة
+            } catch (error) {
+              // في حالة حدوث خطأ، قم بتسجيل رسالة الخطأ في حالة الأخطاء
+              set({ errors: { ...get().errors, aiSuggestions: error instanceof Error ? error.message : 'خطأ غير معروف' } });
+            } finally {
+              // تعيين حالة التحميل كخطأ بعد انتهاء عملية الجلب
+              set({ loading: { ...get().loading, aiSuggestions: false } });
+            }
+          },
+
           // إدارة التحليلات
           setAnalytics: (analytics) =>
             set({ analytics: analytics }, false, 'setAnalytics'),
@@ -976,11 +1284,29 @@ export const useMinisterOfficeStore = create<MinisterOfficeState & { actions: Mi
 );
 
 // استخدام مختصر للـ actions
-export const useMinisterOfficeActions = () => useMinisterOfficeStore((state) => state.actions);
+export const useMinisterOfficeActions = (): MinisterOfficeState['actions'] =>
+  useMinisterOfficeStore((state) => state.actions);
 
 // استخدام مختصر للحالة مع shallow comparison لتجنب infinite loop
-export const useMinisterOfficeState = () =>
-  useMinisterOfficeStore(
+export const useMinisterOfficeState = (): {
+  correspondence: MinisterCorrespondence[];
+  decisions: MinisterDecision[];
+  meetings: MinisterMeeting[];
+  reports: MinisterReport[];
+  alerts: PredictiveAlert[];
+  externalApis: ExternalApiIntegration[];
+  apiLogs: ApiLog[];
+  digitalSignatures: DigitalSignature[];
+  archives: Archive[];
+  aiAssistantHistory: AiAssistant[];
+  aiSuggestions: AISuggestion[];
+  analytics: PerformanceAnalytics[];
+  loading: MinisterOfficeState['loading'];
+  errors: MinisterOfficeState['errors'];
+  filters: MinisterOfficeState['filters'];
+  dashboardStats: MinisterOfficeState['dashboardStats'];
+} => {
+  return useMinisterOfficeStore(
     (state) => ({
       correspondence: state.correspondence,
       decisions: state.decisions,
@@ -992,6 +1318,7 @@ export const useMinisterOfficeState = () =>
       digitalSignatures: state.digitalSignatures,
       archives: state.archives,
       aiAssistantHistory: state.aiAssistantHistory,
+      aiSuggestions: state.aiSuggestions,
       analytics: state.analytics,
       loading: state.loading,
       errors: state.errors,
@@ -1000,3 +1327,4 @@ export const useMinisterOfficeState = () =>
     }),
     shallow
   );
+};

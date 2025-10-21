@@ -77,7 +77,6 @@ export const AdvancedPredictiveAnalytics: React.FC<AdvancedPredictiveAnalyticsPr
   const [selectedTimeframe, setSelectedTimeframe] = useState('30d');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [activeTab, setActiveTab] = useState('insights');
-  const [isGenerating, setIsGenerating] = useState(false);
 
   // جلب البيانات التنبؤية
   const { data: insights = [], isLoading: insightsLoading } = trpc.ministerOffice.analytics.predictiveInsights.useQuery({
@@ -90,18 +89,17 @@ export const AdvancedPredictiveAnalytics: React.FC<AdvancedPredictiveAnalyticsPr
   });
 
   // توليد تحليلات جديدة
+  const generateInsightsMutation = trpc.ministerOffice.analytics.generatePredictiveInsights.useMutation();
+
   const generateInsights = async () => {
-    setIsGenerating(true);
     try {
-      const result = await trpc.ministerOffice.analytics.generatePredictiveInsights.mutate({
+      const result = await generateInsightsMutation.mutateAsync({
         timeframe: selectedTimeframe,
         category: selectedCategory
       });
       toast.success(result.message || 'تم توليد تحليلات تنبؤية جديدة');
     } catch (error) {
       toast.error('فشل في توليد التحليلات التنبؤية');
-    } finally {
-      setIsGenerating(false);
     }
   };
 
@@ -158,10 +156,10 @@ export const AdvancedPredictiveAnalytics: React.FC<AdvancedPredictiveAnalyticsPr
           </Badge>
           <Button
             onClick={generateInsights}
-            disabled={isGenerating}
+            disabled={generateInsightsMutation.isPending}
             className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
           >
-            {isGenerating ? (
+            {generateInsightsMutation.isPending ? (
               <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
             ) : (
               <Brain className="w-4 h-4 mr-2" />
@@ -378,10 +376,10 @@ export const AdvancedPredictiveAnalytics: React.FC<AdvancedPredictiveAnalyticsPr
                   </p>
                   <Button
                     onClick={generateInsights}
-                    disabled={isGenerating}
+                    disabled={generateInsightsMutation.isPending}
                     className="bg-gradient-to-r from-purple-600 to-blue-600"
                   >
-                    {isGenerating ? (
+                    {generateInsightsMutation.isPending ? (
                       <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                     ) : (
                       <Brain className="w-4 h-4 mr-2" />

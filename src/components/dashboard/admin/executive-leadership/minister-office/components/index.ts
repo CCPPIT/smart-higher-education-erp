@@ -1,10 +1,11 @@
 // مكونات مكتب الوزير الأساسية
 export { default as MinisterHeader } from './MinisterHeader';
 export { default as MinisterStats } from './MinisterStats';
-export { default as RecentActivities } from './RecentActivities';
+export { RecentActivities } from './RecentActivities_enhanced';
 export { default as UpcomingMeetings } from './UpcomingMeetings';
 export { default as Notifications } from './Notifications';
 export { default as AISuggestions } from './AISuggestions';
+export { default as PredictiveAlerts } from './PredictiveAlerts';
 
 // مكونات الأنظمة الجديدة
 export { default as CorrespondenceSystem } from './CorrespondenceSystem';
@@ -16,7 +17,6 @@ export { default as InstantReports } from './InstantReports';
 export { default as GovernmentIntegration } from './GovernmentIntegration';
 export { default as SmartArchive } from './SmartArchive';
 export { default as AIAssistant } from './AIAssistant';
-export { default as PredictiveAlerts } from './PredictiveAlerts';
 export { default as AdvancedPredictiveAnalytics } from './AdvancedPredictiveAnalytics';
 export { default as IntelligentKPIDashboard } from './IntelligentKPIDashboard';
 export { default as IntelligentTaskManager } from './IntelligentTaskManager';

@@ -1,7 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+// تعريف واجهة Props للمكون الرئيسي
+interface PredictiveAlertsProps {
+  className?: string; // فئة CSS إضافية اختيارية
+}
+
+// مكتبة React لإنشاء المكونات التفاعلية
+import React, { useState, useEffect, useCallback } from 'react';
+// مكتبة Framer Motion للحركات والانتقالات السلسة
 import { motion, AnimatePresence } from 'framer-motion';
+// مكتبة Date-fns للتعامل مع التواريخ
+import { format, addDays, differenceInDays } from 'date-fns';
+// أيقونات من مكتبة Lucide React
 import {
   AlertTriangle,
   Bell,
@@ -13,339 +23,458 @@ import {
   Eye,
   Zap,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Plus,
+  Edit,
+  Trash2,
+  Settings,
+  Filter,
+  Download,
+  Upload,
+  Database,
+  TrendingUp,
+  Activity,
+  Shield
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+// مكتبة Sonner للإشعارات
 import { toast } from 'sonner';
+// مكتبة UUID لتوليد معرفات فريدة
+import { v4 as uuidv4 } from 'uuid';
 
-interface PredictiveAlert {
-  id: string;
-  title: string;
-  description: string;
-  type: 'deadline' | 'performance' | 'risk' | 'opportunity' | 'maintenance';
-  priority: 'low' | 'medium' | 'high' | 'critical';
-  status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
-  predictedDate: string;
-  confidence: number;
-  impact: 'low' | 'medium' | 'high' | 'critical';
-  affectedArea: string;
-  recommendedAction: string;
-  aiGenerated: boolean;
-}
+// مكونات واجهة المستخدم من المشروع
+import {
+  PredictiveAlertsHeader, // مكون الرأس والتحكم
+  PredictiveAlertsStats, // مكون الإحصائيات
+  PredictiveAlertsFilters, // مكون الفلاتر والتحكم
+  PredictiveAlertsList, // مكون قائمة التنبيهات
+  PredictiveAlertsInfo // مكون معلومات النظام
+} from './PredictiveAlerts/';
 
-// مكون منفصل للتاريخ لتجنب مشكلة hydration
-const FormattedDate: React.FC<{ dateString: string }> = ({ dateString }) => {
-  const [formattedDate, setFormattedDate] = useState<string>('');
+// مكونات واجهة المستخدم الأساسية
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Progress } from '@/components/ui/progress';
 
-  useEffect(() => {
-    setFormattedDate(new Date(dateString).toLocaleDateString('ar-SA'));
-  }, [dateString]);
+// استيراد الأنواع والخدمات
+import { PredictiveAlert, AlertFilters, AlertStats } from '@/types/predictive-alerts';
+import AlertFormModal from './AlertFormModal';
+import predictiveAlertsApi from '@/lib/predictive-alerts-api';
 
-  return <span suppressHydrationWarning>{formattedDate}</span>;
-};
+// =================== ثوابت النظام ===================
+// ثوابت النظام هي القيم الثابتة المستخدمة في المكون
+const ALERT_PRIORITIES = {
+  critical: 'حرج',
+  high: 'عالي',
+  medium: 'متوسط',
+  low: 'منخفض'
+} as const;
 
-interface PredictiveAlertsProps {
-  className?: string;
-}
+const ALERT_TYPES = {
+  risk: 'مخاطر',
+  opportunity: 'فرصة',
+  maintenance: 'صيانة',
+  security: 'أمان'
+} as const;
 
+const ALERT_STATUSES = {
+  active: 'نشط',
+  acknowledged: 'معترف به',
+  resolved: 'محلول',
+  dismissed: 'مرفوض'
+} as const;
+
+// =================== حالات إدارة البيانات ===================
+// حالات إدارة البيانات هي المتغيرات التي يتم استخدامها لتحديث البيانات في المكون
 const PredictiveAlerts: React.FC<PredictiveAlertsProps> = ({ className }) => {
-  const [activeAlerts] = useState<PredictiveAlert[]>([
-    {
-      id: 'alert-1',
-      title: 'تأخير محتمل في مشروع التعليم الرقمي',
-      description: 'بناءً على تحليل البيانات، هناك احتمالية تأخير بنسبة 78% في إنجاز مشروع التعليم الرقمي.',
-      type: 'risk',
-      priority: 'high',
-      status: 'active',
-      predictedDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      confidence: 0.78,
-      impact: 'high',
-      affectedArea: 'قسم التعليم الرقمي',
-      recommendedAction: 'تعيين مطورين إضافيين أو الاستعانة بشركاء خارجيين.',
-      aiGenerated: true
-    },
-    {
-      id: 'alert-2',
-      title: 'فرصة لتحسين كفاءة العمليات الإدارية',
-      description: 'يمكن تحسين كفاءة العمليات الإدارية بنسبة 35% من خلال تطبيق نظام إدارة الوثائق الذكي.',
-      type: 'opportunity',
-      priority: 'medium',
-      status: 'active',
-      predictedDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-      confidence: 0.92,
-      impact: 'medium',
-      affectedArea: 'جميع الإدارات',
-      recommendedAction: 'تطبيق نظام إدارة الوثائق الذكي وتدريب الموظفين.',
-      aiGenerated: true
-    }
-  ]);
-
-  const [priorityFilter, setPriorityFilter] = useState<string>('all');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
-
-  const filteredAlerts = activeAlerts.filter((alert: PredictiveAlert) => {
-    const matchesPriority = priorityFilter === 'all' || alert.priority === priorityFilter;
-    const matchesType = typeFilter === 'all' || alert.type === typeFilter;
-    return matchesPriority && matchesType;
+  const [alerts, setAlerts] = useState<PredictiveAlert[]>([]); // قائمة جميع التنبيهات من قاعدة البيانات
+  const [filteredAlerts, setFilteredAlerts] = useState<PredictiveAlert[]>([]); // التنبيهات بعد التصفية
+  const [isLoading, setIsLoading] = useState<boolean>(false); // حالة التحميل من قاعدة البيانات
+  const [stats, setStats] = useState<AlertStats>({
+    total: 0, // إجمالي التنبيهات
+    active: 0, // التنبيهات النشطة
+    acknowledged: 0, // التنبيهات المعترف بها
+    resolved: 0, // التنبيهات المحلولة
+    critical: 0 // التنبيهات الحرجة
   });
 
+  // =================== حالات إدارة النماذج والتفاعل ===================
+  // حالات إدارة النماذج والتفاعل هي المتغيرات التي يتم استخدامها لتحديث النماذج والتفاعل في المكون
+  const [showAddModal, setShowAddModal] = useState<boolean>(false); // عرض نافذة إضافة تنبيه جديد
+  const [editingAlert, setEditingAlert] = useState<PredictiveAlert | null>(null); // التنبيه المحدد للتعديل
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false); // حالة حفظ البيانات
+
+  // =================== حالات التصفية والفلترة ===================
+  // حالات التصفية والفلترة هي المتغيرات التي يتم استخدامها لتحديث الفلاتر في المكون
+  const [priorityFilter, setPriorityFilter] = useState<string>('all'); // فلتر الأولوية
+  const [typeFilter, setTypeFilter] = useState<string>('all'); // فلتر النوع
+  const [statusFilter, setStatusFilter] = useState<string>('all'); // فلتر الحالة
+  const [searchTerm, setSearchTerm] = useState<string>(''); // مصطلح البحث
+
+  // =================== حالات إعدادات النظام ===================
+  // حالات إعدادات النظام هي المتغيرات التي يتم استخدامها لتحديث إعدادات النظام في المكون
+  const [autoRefresh, setAutoRefresh] = useState<boolean>(true); // التحديث التلقائي
+  const [refreshInterval, setRefreshInterval] = useState<number>(300000); // فترة التحديث (5 دقائق)
+  const [lastUpdate, setLastUpdate] = useState<string>(''); // آخر تحديث للبيانات
+
+  // =================== تحميل البيانات عند بدء التشغيل ===================
+  // يتم تحميل البيانات عند بدء تشغيل المكون
+  useEffect(() => {
+    loadAlerts(); // تحميل البيانات عند بدء التشغيل
+
+    // إعداد التحديث التلقائي إذا كان مفعلاً
+    if (autoRefresh) {
+      const interval = setInterval(() => {
+        loadAlerts(true); // تحديث صامت في الخلفية
+      }, refreshInterval);
+
+      return () => clearInterval(interval); // تنظيف المؤقت عند إلغاء التحديث
+    }
+  }, [autoRefresh, refreshInterval]); // إعادة التشغيل عند تغيير الإعدادات
+
+  // =================== تطبيق الفلاتر على البيانات ===================
+  // يتم تطبيق الفلاتر على البيانات عند تغيير الفلاتر
+  useEffect(() => {
+    applyFilters(); // تطبيق الفلاتر على البيانات
+  }, [alerts, priorityFilter, typeFilter, statusFilter, searchTerm]); // إعادة التشغيل عند تغيير البيانات أو الفلاتر
+
+  // =================== دوال إدارة البيانات ===================
+  // دوال إدارة البيانات هي الدوال التي يتم استخدامها لإدارة البيانات في المكون
+  const loadAlerts = async (silent = false) => {
+    setIsLoading(true);
+    try {
+      const filters: AlertFilters = {};
+
+      if (priorityFilter !== 'all') filters.priority = priorityFilter;
+      if (typeFilter !== 'all') filters.type = typeFilter;
+      if (statusFilter !== 'all') filters.status = statusFilter;
+      if (searchTerm) filters.search = searchTerm;
+
+      const response = await predictiveAlertsApi.getAllAlerts(filters);
+
+      setAlerts(response.alerts);
+      setStats(response.stats);
+      setLastUpdate(new Date().toLocaleTimeString('ar-SA'));
+
+      if (!silent) {
+        toast.success(`تم تحميل ${response.alerts.length} تنبيه بنجاح`);
+      }
+    } catch (error) {
+      console.error('خطأ في تحميل التنبيهات:', error);
+      toast.error('فشل في تحميل التنبيهات من قاعدة البيانات');
+      loadMockData();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // =================== بيانات تجريبية للاختبار ===================
+  // يتم استخدام بيانات تجريبية للاختبار إذا لم تكن هناك بيانات في قاعدة البيانات
+  const loadMockData = () => {
+    const now = new Date();
+    const mockAlerts: PredictiveAlert[] = [
+      {
+        id: uuidv4(),
+        title: 'تأخير محتمل في مشروع التعليم الرقمي',
+        description: 'بناءً على تحليل البيانات، هناك احتمالية تأخير بنسبة 78% في إنجاز مشروع التعليم الرقمي بسبب نقص الموارد البشرية.',
+        type: 'risk',
+        priority: 'high',
+        status: 'active',
+        predictedDate: addDays(now, 7).toISOString(),
+        confidence: 0.78,
+        impact: 'high',
+        affectedArea: 'قسم التعليم الرقمي',
+        recommendedAction: 'تعيين مطورين إضافيين أو الاستعانة بشركاء خارجيين لتسريع عملية التطوير.',
+        aiGenerated: true,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        scheduledFor: addDays(now, 5).toISOString(),
+        notificationSent: false,
+        category: 'تطوير تقني'
+      },
+      {
+        id: uuidv4(),
+        title: 'فرصة لتحسين كفاءة العمليات الإدارية',
+        description: 'يمكن تحسين كفاءة العمليات الإدارية بنسبة 35% من خلال تطبيق نظام إدارة الوثائق الذكي مع تكامل الذكاء الاصطناعي.',
+        type: 'opportunity',
+        priority: 'medium',
+        status: 'active',
+        predictedDate: addDays(now, 14).toISOString(),
+        confidence: 0.92,
+        impact: 'medium',
+        affectedArea: 'جميع الإدارات',
+        recommendedAction: 'تطبيق نظام إدارة الوثائق الذكي وتدريب الموظفين على استخدامه بشكل فعال.',
+        aiGenerated: true,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        scheduledFor: addDays(now, 10).toISOString(),
+        notificationSent: true,
+        category: 'تحسين عمليات'
+      }
+    ];
+
+    setAlerts(mockAlerts);
+    setStats({
+      total: mockAlerts.length,
+      active: mockAlerts.filter(a => a.status === 'active').length,
+      acknowledged: mockAlerts.filter(a => a.status === 'acknowledged').length,
+      resolved: mockAlerts.filter(a => a.status === 'resolved').length,
+      critical: mockAlerts.filter(a => a.priority === 'critical').length
+    });
+  };
+
+  // =================== دوال الفلترة ===================
+  // دوال الفلترة هي الدوال التي يتم استخدامها لفلترة البيانات في المكون
+  const applyFilters = () => {
+    let filtered = [...alerts];
+
+    if (priorityFilter !== 'all') {
+      filtered = filtered.filter(alert => alert.priority === priorityFilter);
+    }
+
+    if (typeFilter !== 'all') {
+      filtered = filtered.filter(alert => alert.type === typeFilter);
+    }
+
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(alert => alert.status === statusFilter);
+    }
+
+    if (searchTerm) {
+      filtered = filtered.filter(alert =>
+        alert.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        alert.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        alert.affectedArea.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        alert.category.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    setFilteredAlerts(filtered);
+  };
+
+  // =================== دوال إدارة التنبيهات ===================
+  // دوال إدارة التنبيهات هي الدوال التي يتم استخدامها لإدارة التنبيهات في المكون
   const handleAcknowledgeAlert = async (alertId: string) => {
-    toast.success('تم تأكيد التنبيه');
+    setIsSubmitting(true);
+    try {
+      await predictiveAlertsApi.updateAlertStatus(alertId, 'acknowledged');
+      await loadAlerts();
+      toast.success('تم تأكيد التنبيه بنجاح');
+    } catch (error) {
+      toast.error('فشل في تأكيد التنبيه');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResolveAlert = async (alertId: string) => {
-    toast.success('تم حل التنبيه');
+    setIsSubmitting(true);
+    try {
+      await predictiveAlertsApi.updateAlertStatus(alertId, 'resolved');
+      await loadAlerts();
+      toast.success('تم حل التنبيه بنجاح');
+    } catch (error) {
+      toast.error('فشل في حل التنبيه');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const getPriorityBadge = (priority: string) => {
-    const configs = {
-      critical: { label: 'حرجة', color: 'bg-red-100 text-red-800' },
-      high: { label: 'عالية', color: 'bg-orange-100 text-orange-800' },
-      medium: { label: 'متوسطة', color: 'bg-yellow-100 text-yellow-800' },
-      low: { label: 'منخفضة', color: 'bg-green-100 text-green-800' }
+  const handleDeleteAlert = async (alertId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا التنبيه؟ لا يمكن التراجع عن هذا الإجراء.')) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await predictiveAlertsApi.deleteAlert(alertId);
+      await loadAlerts();
+      toast.success('تم حذف التنبيه بنجاح');
+    } catch (error) {
+      toast.error('فشل في حذف التنبيه');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAddAlert = async (newAlert: any) => {
+    setIsSubmitting(true);
+    try {
+      await predictiveAlertsApi.createAlert(newAlert);
+      await loadAlerts();
+      setShowAddModal(false);
+    } catch (error) {
+      throw error;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdateAlert = async (updatedAlert: any) => {
+    setIsSubmitting(true);
+    try {
+      await predictiveAlertsApi.updateAlert(updatedAlert);
+      await loadAlerts();
+      setEditingAlert(null);
+    } catch (error) {
+      throw error;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // =================== دوال التصدير والاستيراد ===================
+  // دوال التصدير والاستيراد هي الدوال التي يتم استخدامها لتصدير واستيراد البيانات في المكون
+  const handleExportAlerts = () => {
+    try {
+      const dataStr = JSON.stringify(alerts, null, 2);
+      const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+      const exportFileDefaultName = `predictive-alerts-${format(new Date(), 'yyyy-MM-dd')}.json`;
+      const linkElement = document.createElement('a');
+      linkElement.setAttribute('href', dataUri);
+      linkElement.setAttribute('download', exportFileDefaultName);
+      linkElement.click();
+      toast.success('تم تصدير التنبيهات بنجاح');
+    } catch (error) {
+      toast.error('فشل في تصدير التنبيهات');
+    }
+  };
+
+  const handleImportAlerts = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const importedAlerts = JSON.parse(e.target?.result as string);
+
+        if (!Array.isArray(importedAlerts)) {
+          throw new Error('تنسيق البيانات غير صحيح');
+        }
+
+        for (const alert of importedAlerts) {
+          await predictiveAlertsApi.createAlert(alert);
+        }
+
+        await loadAlerts();
+        toast.success(`تم استيراد ${importedAlerts.length} تنبيه بنجاح`);
+      } catch (error) {
+        toast.error('خطأ في استيراد الملف. تأكد من صحة تنسيق البيانات.');
+      }
     };
-
-    const config = configs[priority as keyof typeof configs] || configs.medium;
-    return <Badge className={config.color}>{config.label}</Badge>;
+    reader.readAsText(file);
   };
 
-  const getTypeIcon = (type: string) => {
-    const icons = {
-      deadline: Clock,
-      performance: Target,
-      risk: AlertTriangle,
-      opportunity: Target,
-      maintenance: Clock
-    };
+  // =================== دوال البحث ===================
+  // دوال البحث هي الدوال التي يتم استخدامها للبحث في البيانات في المكون
+  const handleSearch = async (query: string) => {
+    if (!query.trim()) {
+      await loadAlerts();
+      return;
+    }
 
-    const Icon = icons[type as keyof typeof icons] || AlertTriangle;
-    return <Icon className="w-4 h-4" />;
+    setIsLoading(true);
+    try {
+      const searchResults = await predictiveAlertsApi.searchAlerts(query);
+      setAlerts(searchResults);
+      setFilteredAlerts(searchResults);
+    } catch (error) {
+      toast.error('فشل في البحث في التنبيهات');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const getImpactBadge = (impact: string) => {
-    const impactConfig = {
-      low: { label: 'منخفض', color: 'bg-green-100 text-green-800' },
-      medium: { label: 'متوسط', color: 'bg-yellow-100 text-yellow-800' },
-      high: { label: 'عالي', color: 'bg-orange-100 text-orange-800' },
-      critical: { label: 'حرج', color: 'bg-red-100 text-red-800' }
-    };
-
-    const config = impactConfig[impact as keyof typeof impactConfig] || impactConfig.medium;
-    return (
-      <Badge className={`${config.color} border-0`}>
-        {config.label}
-      </Badge>
-    );
-  };
-
-  const getConfidenceBar = (confidence: number) => {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-600">الثقة:</span>
-        <Progress value={confidence * 100} className="flex-1 h-2" />
-        <span className="text-xs text-gray-600">{Math.round(confidence * 100)}%</span>
-      </div>
-    );
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setTimeout(() => {
+      if (value === searchTerm) {
+        handleSearch(value);
+      }
+    }, 300);
   };
 
   return (
-    <motion.div className={`space-y-6 ${className}`}>
-      {/* رأس نظام التنبيهات */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Bell className="w-6 h-6 text-orange-600" />
-            التنبيهات الاستباقية والتوقعات الذكية
-          </h2>
-          <p className="text-gray-600 mt-1">
-            تنبيهات ذكية تستبق الأحداث الهامة وتساعد في اتخاذ القرارات الاستباقية
-          </p>
+    <Card className={`h-full lg:min-h-[500px] ${className}`}>
+      <CardContent className="p-0">
+        <div className="w-full max-w-7xl mx-auto px-1 xs:px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8" style={{ containerType: 'inline-size' }}>
+          <motion.div
+            className="space-y-2 xs:space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6 xl:space-y-7"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.4,
+              ease: "easeOut"
+            }}
+          >
+
+            {/* رأس النظام مع الإحصائيات والتحكم - محسن للتجاوب */}
+            <div className="animate-fade-in">
+              <PredictiveAlertsHeader
+                isLoading={isLoading}
+                lastUpdate={lastUpdate}
+                onRefresh={() => loadAlerts()}
+                onAddAlert={() => setShowAddModal(true)}
+              />
+            </div>
+
+            {/* لوحة الإحصائيات المطورة - متجاوبة بالكامل */}
+            <div className="animate-fade-in animation-delay-100">
+              <PredictiveAlertsStats stats={stats} />
+            </div>
+
+            {/* أدوات التحكم والفلترة المطورة - متجاوبة بالكامل */}
+            <div className="animate-fade-in animation-delay-200">
+              <PredictiveAlertsFilters
+                searchTerm={searchTerm}
+                priorityFilter={priorityFilter}
+                typeFilter={typeFilter}
+                statusFilter={statusFilter}
+                onSearchChange={handleSearchChange}
+                onPriorityChange={setPriorityFilter}
+                onTypeChange={setTypeFilter}
+                onStatusChange={setStatusFilter}
+                onExport={handleExportAlerts}
+                onImport={handleImportAlerts}
+              />
+            </div>
+
+            {/* قائمة التنبيهات المطورة - متجاوبة بالكامل */}
+            <div className="animate-fade-in animation-delay-300">
+              <PredictiveAlertsList
+                alerts={filteredAlerts}
+                isLoading={isLoading}
+                isSubmitting={isSubmitting}
+                onAcknowledge={handleAcknowledgeAlert}
+                onResolve={handleResolveAlert}
+                onDelete={handleDeleteAlert}
+                onEdit={setEditingAlert}
+              />
+            </div>
+
+            {/* معلومات النظام المطورة - متجاوبة بالكامل */}
+            <div className="animate-fade-in animation-delay-400">
+              <PredictiveAlertsInfo />
+            </div>
+
+            {/* نموذج إضافة وتعديل التنبيهات - متجاوب بالكامل */}
+            <div className="animate-fade-in animation-delay-500">
+              <AlertFormModal
+                isOpen={showAddModal}
+                onClose={() => setShowAddModal(false)}
+                onSave={handleAddAlert}
+                editingAlert={editingAlert}
+                isLoading={isSubmitting}
+              />
+            </div>
+          </motion.div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Badge className="bg-green-100 text-green-800 border-0">
-            <Brain className="w-3 h-3 mr-1" />
-            مدعوم بالذكاء الاصطناعي
-          </Badge>
-          <Button variant="outline" size="sm">
-            <RefreshCw className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* فلاتر التنبيهات */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1">
-              <div className="text-sm font-medium text-gray-700 mb-2">عدد التنبيهات النشطة</div>
-              <div className="text-3xl font-bold text-gray-900">{filteredAlerts.length}</div>
-            </div>
-
-            <div className="flex gap-2">
-              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="الأولوية" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">جميع الأولويات</SelectItem>
-                  <SelectItem value="critical">حرجة</SelectItem>
-                  <SelectItem value="high">عالية</SelectItem>
-                  <SelectItem value="medium">متوسطة</SelectItem>
-                  <SelectItem value="low">منخفضة</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="النوع" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">جميع الأنواع</SelectItem>
-                  <SelectItem value="deadline">موعد نهائي</SelectItem>
-                  <SelectItem value="performance">أداء</SelectItem>
-                  <SelectItem value="risk">مخاطر</SelectItem>
-                  <SelectItem value="opportunity">فرص</SelectItem>
-                  <SelectItem value="maintenance">صيانة</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* قائمة التنبيهات */}
-      <div className="grid gap-4">
-        <AnimatePresence>
-          {filteredAlerts.length > 0 ? (
-            filteredAlerts.map((alert: PredictiveAlert) => (
-              <motion.div
-                key={alert.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-              >
-                <Card className={`border-l-4 ${
-                  alert.priority === 'critical' ? 'border-l-red-500' :
-                  alert.priority === 'high' ? 'border-l-orange-500' :
-                  alert.priority === 'medium' ? 'border-l-yellow-500' :
-                  'border-l-green-500'
-                }`}>
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className={`p-2 rounded-lg ${
-                            alert.priority === 'critical' ? 'bg-red-100' :
-                            alert.priority === 'high' ? 'bg-orange-100' :
-                            alert.priority === 'medium' ? 'bg-yellow-100' :
-                            'bg-green-100'
-                          }`}>
-                            {getTypeIcon(alert.type)}
-                          </div>
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            {alert.title}
-                          </h3>
-                          {getPriorityBadge(alert.priority)}
-                        </div>
-
-                        <p className="text-gray-600 mb-3">
-                          {alert.description}
-                        </p>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <Calendar className="w-4 h-4" />
-                            <span>متوقع في: <FormattedDate dateString={alert.predictedDate} /></span>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <Target className="w-4 h-4" />
-                            <span>المنطقة المتأثرة: {alert.affectedArea}</span>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <Brain className="w-4 h-4" />
-                            <span>مدعوم بالذكاء الاصطناعي</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 mb-3">
-                          <span className="text-xs text-gray-600">الثقة:</span>
-                          <Progress value={alert.confidence * 100} className="flex-1 h-2" />
-                          <span className="text-xs text-gray-600">{Math.round(alert.confidence * 100)}%</span>
-                        </div>
-
-                        <div className="p-3 bg-blue-50 rounded-lg">
-                          <p className="text-sm font-medium text-blue-900 mb-1">الإجراء الموصى به:</p>
-                          <p className="text-sm text-blue-700">{alert.recommendedAction}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {alert.status === 'active' && (
-                          <>
-                            <Button variant="outline" size="sm" onClick={() => handleAcknowledgeAlert(alert.id)}>
-                              <Eye className="w-4 h-4 mr-1" />
-                              تأكيد
-                            </Button>
-                            <Button size="sm" onClick={() => handleResolveAlert(alert.id)}>
-                              <CheckCircle className="w-4 h-4 mr-1" />
-                              حل
-                            </Button>
-                          </>
-                        )}
-                        {alert.status === 'acknowledged' && (
-                          <Button size="sm" onClick={() => handleResolveAlert(alert.id)}>
-                            <CheckCircle className="w-4 h-4 mr-1" />
-                            حل
-                          </Button>
-                        )}
-                        {alert.status === 'resolved' && (
-                          <Badge className="bg-green-100 text-green-800">
-                            <CheckCircle className="w-4 h-4 mr-1" />
-                            محلول
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              <Bell className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-              <p className="mb-2">لا توجد تنبيهات نشطة حالياً</p>
-              <p className="text-sm">ستظهر التنبيهات الجديدة هنا عند توفرها</p>
-            </div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* معلومات إضافية */}
-      <Card className="bg-gradient-to-r from-orange-50 to-red-50 border-orange-200">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-3 mb-3">
-            <AlertCircle className="w-5 h-5 text-orange-600" />
-            <h3 className="font-medium text-gray-900">كيف تعمل التنبيهات الاستباقية؟</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-600">
-            <div className="flex items-center gap-2">
-              <Brain className="w-4 h-4 text-purple-600" />
-              <span>تحليل البيانات التاريخية والنماذج التنبؤية</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-green-600" />
-              <span>كشف الأنماط والمخاطر المحتملة مسبقاً</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+      </CardContent>
+    </Card>
   );
 };
 
+// تصدير المكون كمكون افتراضي
 export default PredictiveAlerts;
