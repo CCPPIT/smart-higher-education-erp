@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseProcedure, createTRPCRouter } from '../init';
 import { ministerOfficeRouter } from './minister-office';
+import { decisionHeaderFeaturesRouter } from './decision-header-features';
 
 export const appRouter = createTRPCRouter({
   hello: baseProcedure
@@ -17,6 +18,9 @@ export const appRouter = createTRPCRouter({
 
   // مكتب الوزير - جميع العمليات المتعلقة بالوزارة
   ministerOffice: ministerOfficeRouter,
+
+  // ميزات رأس القرارات - العمليات التفاعلية المتقدمة
+  decisionHeaderFeatures: decisionHeaderFeaturesRouter,
 });
 
 // export type definition of API

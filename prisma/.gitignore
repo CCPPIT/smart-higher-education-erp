@@ -1,0 +1,40 @@
+# ملفات التجاهل لمجلد Prisma
+
+# ملفات النظام
+.DS_Store
+Thumbs.db
+
+# ملفات النسخ الاحتياطي
+*.backup
+*-old.prisma
+*-backup.prisma
+schema-old.prisma
+
+# ملفات المؤقتة
+*.tmp
+*.temp
+
+# ملفات السجلات
+*.log
+logs/
+
+# ملفات البيئة المحلية
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# مجلد العميل المولد (إذا لم يكن مطلوباً في git)
+# src/generated/
+
+# ملفات IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ملفات OS
+*~
+._*
+.Spotlight-V100
+.Trashes

@@ -1,0 +1,643 @@
+// ============================================================================
+// ملف النماذج المتعلقة بالذكاء الاصطناعي
+// يحتوي على النماذج الخاصة بالذكاء الاصطناعي والتعلم الآلي
+// تاريخ الإنشاء: 2025
+// الإصدار: 1.0.0
+// ============================================================================
+
+// نظام التنبيهات الاستباقية الذكي
+// يتنبأ بالأحداث الهامة ويرسل تنبيهات استباقية لتجنب المشاكل أو استغلال الفرص
+model PredictiveAlert {
+  /// المعرف الفريد للتنبيه
+  id                      String   @id @default(cuid())
+
+  /// عنوان التنبيه
+  title                   String
+
+  /// وصف مفصل للتنبيه وأسبابه
+  description             String
+
+  /// نوع التنبيه حسب طبيعته
+  type                    AlertType @default(risk)
+
+  /// أولوية التنبيه
+  priority                AlertPriority @default(medium)
+
+  /// حالة التنبيه في دورة العمل
+  status                  AlertStatus @default(active)
+
+  /// التاريخ المتوقع لحدوث الحدث
+  predictedDate           DateTime
+
+  /// درجة الثقة في دقة التوقع (من 0 إلى 1)
+  confidence              Float    @db.Real
+
+  /// مستوى التأثير المتوقع
+  impact                  AlertImpact @default(medium)
+
+  /// المجال المتأثر بالتنبيه
+  affectedArea            String   @db.VarChar(100)
+
+  /// الإجراء الموصى به للتعامل مع التنبيه
+  recommendedAction       String
+
+  /// هل تم توليد هذا التنبيه بواسطة الذكاء الاصطناعي
+  aiGenerated             Boolean  @default(true)
+
+  /// تاريخ التوقع المجدول للتنبيه
+  scheduledFor            DateTime?
+
+  /// هل تم إرسال التنبيه
+  notificationSent        Boolean  @default(false)
+
+  /// تصنيف التنبيه حسب فئته
+  category                String   @db.VarChar(50)
+
+  /// تاريخ إنشاء التنبيه
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للتنبيه
+  updatedAt               DateTime @updatedAt
+
+  /// معرف المساعد الذكي المرتبط بالتنبيه
+  aiAssistantId           String?
+
+  /// معرف المراسلة الوزارية المرتبطة بالتنبيه
+  relatedCorrespondenceId String?
+
+  // العلاقات مع النماذج الأخرى
+  aiAssistant             AiAssistant?            @relation(fields: [aiAssistantId], references: [id])
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+
+  @@map("predictive_alerts")
+}
+
+// مساعد افتراضي ذكي للوزير مدعوم بالذكاء الاصطناعي
+// يقدم اقتراحات وتحليلات فورية لمساعدة الوزير في اتخاذ القرارات
+model AiAssistant {
+  /// المعرف الفريد للاستعلام
+  id             String   @id @default(cuid())
+
+  /// نص الاستعلام من المستخدم
+  query          String
+
+  /// رد المساعد الافتراضي
+  response       String
+
+  /// درجة الثقة في دقة الرد (من 0 إلى 1)
+  confidence     Float    @db.Real
+
+  /// السياق المستخدم في توليد الرد
+  context        Json?
+
+  /// اقتراحات إضافية متعلقة بالاستعلام
+  suggestions    Json?
+
+  /// البيانات ذات الصلة المستخدمة في الرد
+  relatedData    Json?
+
+  /// زمن معالجة الاستعلام بالميلي ثانية
+  processingTime Int
+
+  /// نموذج الذكاء الاصطناعي المستخدم في المعالجة
+  modelUsed      String   @db.VarChar(50)
+
+  /// تاريخ ووقت الاستعلام
+  timestamp      DateTime @default(now())
+
+  // العلاقات مع النماذج الأخرى
+  alerts         PredictiveAlert[]
+
+  @@map("ai_assistant_logs")
+}
+
+// نظام الذكاء الاصطناعي المتقدم لتحليل القرارات الوزارية
+// يستخدم خوارزميات التعلم الآلي لتحليل البيانات واستخراج الرؤى واتخاذ القرارات الذكية
+model AiDecisionAnalysis {
+  /// المعرف الفريد للتحليل
+  id                  String   @id @default(cuid())
+
+  /// معرف القرار المحلل
+  decisionId          String
+
+  /// نوع التحليل المطلوب
+  analysisType        String   @db.VarChar(50)
+
+  /// درجة الثقة في نتائج التحليل (من 0 إلى 1)
+  confidenceScore     Float    @db.Real
+
+  /// الرؤى والنتائج الناتجة عن التحليل
+  insights            Json
+
+  /// التوصيات المقترحة بناءً على التحليل
+  recommendations     Json
+
+  /// التأثيرات المتوقعة للقرار
+  predictedImpact     Json
+
+  /// عوامل المخاطر المحددة
+  riskFactors         Json
+
+  /// مؤشرات الأداء الرئيسية
+  kpis                Json
+
+  /// البيانات المستخدمة في التحليل
+  analyzedData        Json
+
+  /// نموذج الذكاء الاصطناعي المستخدم
+  aiModel             String   @db.VarChar(100)
+
+  /// زمن معالجة التحليل بالميلي ثانية
+  processingTime      Int
+
+  /// جودة البيانات المستخدمة في التحليل
+  dataQuality         String   @db.VarChar(20)
+
+  /// تاريخ إجراء التحليل
+  analyzedAt          DateTime @default(now())
+
+  /// الموظف الذي طلب التحليل
+  requestedBy         String
+
+  // العلاقات مع النماذج الأخرى
+  decision            MinisterDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@map("ai_decision_analyses")
+}
+
+// نظام تحليل التأثير البيئي والاجتماعي للقرارات
+// يقيم التأثيرات البيئية والاجتماعية والاقتصادية للقرارات قبل تنفيذها
+model ImpactAssessment {
+  /// المعرف الفريد للتقييم
+  id                      String   @id @default(cuid())
+
+  /// معرف القرار المقيم
+  decisionId              String
+
+  /// التأثير البيئي المحتمل
+  environmentalImpact     String   @db.VarChar(20)
+
+  /// التأثير الاجتماعي المحتمل
+  socialImpact            String   @db.VarChar(20)
+
+  /// التأثير الاقتصادي المحتمل
+  economicImpact          String   @db.VarChar(20)
+
+  /// درجة التأثير العام (من 1 إلى 10)
+  overallImpact           Int
+
+  /// التأثيرات البيئية المفصلة
+  environmentalDetails    Json
+
+  /// التأثيرات الاجتماعية المفصلة
+  socialDetails           Json
+
+  /// التأثيرات الاقتصادية المفصلة
+  economicDetails         Json
+
+  /// الإجراءات المطلوبة لتقليل التأثير السلبي
+  mitigationMeasures      Json
+
+  /// الفرص المتاحة لتعزيز التأثير الإيجابي
+  enhancementOpportunities Json
+
+  /// الجهات المعنية بالتأثير
+  stakeholders            Json
+
+  /// تاريخ إجراء التقييم
+  assessedAt              DateTime @default(now())
+
+  /// الموظف المسؤول عن التقييم
+  assessedBy              String
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@map("impact_assessments")
+}
+
+// نظام إدارة المخاطر الذكي
+// يحدد ويقيم ويدير المخاطر المحتملة للقرارات والمشاريع
+model SmartRiskManagement {
+  /// المعرف الفريد للمخاطر
+  id                  String   @id @default(cuid())
+
+  /// معرف العنصر المرتبط بالمخاطر (قرار، مشروع، إلخ)
+  relatedId           String
+
+  /// نوع العنصر المرتبط
+  relatedType         String   @db.VarChar(50)
+
+  /// عنوان المخاطر
+  title               String
+
+  /// وصف مفصل للمخاطر
+  description         String
+
+  /// تصنيف المخاطر حسب النوع
+  category            String   @db.VarChar(50)
+
+  /// مستوى احتمالية حدوث المخاطر
+  probability         String   @db.VarChar(20)
+
+  /// شدة تأثير المخاطر
+  severity            String   @db.VarChar(20)
+
+  /// مستوى المخاطر العام
+  riskLevel           String   @db.VarChar(20)
+
+  /// الإجراءات المطلوبة للتعامل مع المخاطر
+  mitigationActions   Json
+
+  /// الإجراءات الوقائية لتجنب المخاطر
+  preventiveMeasures  Json
+
+  /// مؤشرات الرصد والمراقبة
+  monitoringIndicators Json
+
+  /// تاريخ تحديد المخاطر
+  identifiedAt        DateTime @default(now())
+
+  /// تاريخ آخر مراجعة للمخاطر
+  lastReviewedAt      DateTime?
+
+  /// الموظف المسؤول عن إدارة المخاطر
+  riskOwner           String
+
+  // العلاقات مع النماذج الأخرى
+  decision            MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting             MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("smart_risk_management")
+}
+
+// نظام تحليل التكلفة والاستفادة التلقائي
+// يحلل التكاليف والفوائد المالية والغير مالية للقرارات والمشاريع
+model CostBenefitAnalysis {
+  /// المعرف الفريد للتحليل
+  id                      String   @id @default(cuid())
+
+  /// معرف العنصر المحلل
+  relatedId               String
+
+  /// نوع العنصر المحلل
+  relatedType             String   @db.VarChar(50)
+
+  /// إجمالي التكاليف المباشرة
+  totalDirectCosts        Float
+
+  /// إجمالي التكاليف غير المباشرة
+  totalIndirectCosts      Float
+
+  /// إجمالي التكاليف الكلية
+  totalCosts              Float
+
+  /// إجمالي الاستفادة المباشرة
+  totalDirectBenefits     Float
+
+  /// إجمالي الاستفادة غير المباشرة
+  totalIndirectBenefits   Float
+
+  /// إجمالي الاستفادة الكلية
+  totalBenefits           Float
+
+  /// صافي القيمة الحالية (NPV)
+  netPresentValue         Float
+
+  /// معدل العائد الداخلي (IRR)
+  internalRateReturn      Float
+
+  /// فترة استرداد التكلفة
+  paybackPeriod           Float
+
+  /// نسبة التكلفة إلى الاستفادة
+  costBenefitRatio        Float
+
+  /// تفاصيل التكاليف المفصلة
+  costBreakdown           Json
+
+  /// تفاصيل الاستفادة المفصلة
+  benefitBreakdown        Json
+
+  /// الافتراضات المستخدمة في التحليل
+  assumptions             Json
+
+  /// عوامل الحساسية
+  sensitivityFactors      Json
+
+  /// تاريخ إجراء التحليل
+  analyzedAt              DateTime @default(now())
+
+  /// الموظف المسؤول عن التحليل
+  analyzedBy              String
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("cost_benefit_analyses")
+}
+
+// نظام التوصيات الذكية بالذكاء الاصطناعي
+// يقدم توصيات مخصصة بناءً على البيانات التاريخية والاتجاهات الحالية
+model SmartRecommendations {
+  /// المعرف الفريد للتوصية
+  id                      String   @id @default(cuid())
+
+  /// عنوان التوصية
+  title                   String
+
+  /// وصف التوصية
+  description             String
+
+  /// نوع التوصية
+  recommendationType      String   @db.VarChar(50)
+
+  /// أولوية التوصية
+  priority                String   @default("medium") @db.VarChar(20)
+
+  /// درجة الثقة في التوصية (من 0 إلى 1)
+  confidence              Float    @db.Real
+
+  /// التأثير المتوقع للتوصية
+  expectedImpact          String   @db.VarChar(50)
+
+  /// الإجراءات المطلوبة لتنفيذ التوصية
+  requiredActions         Json
+
+  /// الموارد المطلوبة
+  requiredResources       Json
+
+  /// التكلفة المتوقعة للتنفيذ
+  implementationCost      Float?
+
+  /// الجدول الزمني للتنفيذ
+  implementationTimeline  Json?
+
+  /// البيانات المستخدمة في توليد التوصية
+  basedOnData             Json
+
+  /// نموذج الذكاء الاصطناعي المستخدم
+  aiModel                 String   @db.VarChar(100)
+
+  /// تاريخ توليد التوصية
+  generatedAt             DateTime @default(now())
+
+  /// تاريخ تنفيذ التوصية
+  implementedAt           DateTime?
+
+  /// حالة التوصية
+  status                  String   @default("pending") @db.VarChar(20)
+
+  /// الموظف المسؤول عن المراجعة
+  reviewedBy              String?
+
+  /// تاريخ المراجعة
+  reviewedAt              DateTime?
+
+  /// معرف العنصر المرتبط بالتوصية
+  relatedId               String
+
+  /// نوع العنصر المرتبط
+  relatedType             String   @db.VarChar(50)
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("smart_recommendations")
+}
+
+// نظام إدارة المشاريع المرتبطة بالقرارات
+// يدير المشاريع الناتجة عن القرارات ويتتبع تنفيذها
+model RelatedProjects {
+  /// المعرف الفريد للمشروع
+  id                      String   @id @default(cuid())
+
+  /// عنوان المشروع
+  title                   String
+
+  /// وصف المشروع
+  description             String
+
+  /// معرف القرار المرتبط
+  relatedDecisionId       String
+
+  /// نوع المشروع
+  projectType             String   @db.VarChar(50)
+
+  /// حالة المشروع
+  status                  String   @default("planning") @db.VarChar(20)
+
+  /// أولوية المشروع
+  priority                String   @default("medium") @db.VarChar(20)
+
+  /// تاريخ بدء المشروع
+  startDate               DateTime
+
+  /// تاريخ انتهاء المشروع المخطط
+  plannedEndDate          DateTime
+
+  /// تاريخ الانتهاء الفعلي
+  actualEndDate           DateTime?
+
+  /// الميزانية المخصصة للمشروع
+  budget                  Float
+
+  /// الإنفاق الفعلي حتى الآن
+  actualSpent             Float    @default(0)
+
+  /// مدير المشروع المسؤول
+  projectManager          String
+
+  /// أعضاء فريق المشروع
+  teamMembers             Json
+
+  /// مراحل المشروع
+  projectPhases           Json
+
+  /// المعالم والإنجازات
+  milestones              Json
+
+  /// مؤشرات الأداء الرئيسية
+  kpis                    Json
+
+  /// المخاطر المحددة للمشروع
+  risks                   Json
+
+  /// التقارير الدورية للمشروع
+  progressReports         Json
+
+  /// تاريخ إنشاء المشروع
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للمشروع
+  updatedAt               DateTime @updatedAt
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision @relation(fields: [relatedDecisionId], references: [id])
+
+  @@map("related_projects")
+}
+
+// نظام الإشعارات الذكية والتفاعلية
+// يرسل إشعارات مخصصة وذكية بناءً على سلوك المستخدم والأحداث المهمة
+model SmartNotifications {
+  /// المعرف الفريد للإشعار
+  id                      String   @id @default(cuid())
+
+  /// عنوان الإشعار
+  title                   String
+
+  /// محتوى الإشعار
+  message                 String
+
+  /// نوع الإشعار
+  notificationType        String   @db.VarChar(50)
+
+  /// أولوية الإشعار
+  priority                String   @default("normal") @db.VarChar(20)
+
+  /// قنوات الإرسال (البريد الإلكتروني، الرسائل النصية، النظام الداخلي)
+  channels                Json
+
+  /// معرف المستلم
+  recipientId             String
+
+  /// حالة الإشعار
+  status                  String   @default("sent") @db.VarChar(20)
+
+  /// تاريخ الإرسال
+  sentAt                  DateTime @default(now())
+
+  /// تاريخ القراءة
+  readAt                  DateTime?
+
+  /// تاريخ الرد أو التفاعل
+  interactedAt            DateTime?
+
+  /// نوع التفاعل مع الإشعار
+  interactionType         String?
+
+  /// البيانات الإضافية للإشعار
+  metadata                Json
+
+  /// معرف العنصر المرتبط بالإشعار
+  relatedId               String?
+
+  /// نوع العنصر المرتبط
+  relatedType             String?
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("smart_notifications")
+}
+
+// نظام تحليل المشاعر والرأي العام
+// يحلل المشاعر والآراء العامة حول القرارات والسياسات
+model SentimentAnalysis {
+  /// المعرف الفريد للتحليل
+  id                      String   @id @default(cuid())
+
+  /// معرف العنصر المحلل
+  relatedId               String
+
+  /// نوع العنصر المحلل
+  relatedType             String   @db.VarChar(50)
+
+  /// المشاعر العامة (إيجابية، سلبية، محايدة)
+  overallSentiment        String   @db.VarChar(20)
+
+  /// درجة المشاعر (من -1 إلى 1)
+  sentimentScore          Float    @db.Real
+
+  /// تحليل المشاعر المفصل
+  sentimentBreakdown      Json
+
+  /// المصادر المستخدمة في التحليل
+  sources                 Json
+
+  /// الكلمات المفتاحية الإيجابية
+  positiveKeywords        String[]
+
+  /// الكلمات المفتاحية السلبية
+  negativeKeywords        String[]
+
+  /// الكلمات المفتاحية المحايدة
+  neutralKeywords         String[]
+
+  /// اتجاهات المشاعر عبر الزمن
+  sentimentTrends         Json
+
+  /// التوصيات بناءً على التحليل
+  recommendations         Json
+
+  /// تاريخ إجراء التحليل
+  analyzedAt              DateTime @default(now())
+
+  /// نموذج التحليل المستخدم
+  analysisModel           String   @db.VarChar(100)
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("sentiment_analyses")
+}
+
+// نظام التعلم الآلي للتنبؤ بالنتائج
+// يستخدم نماذج التعلم الآلي للتنبؤ بنتائج القرارات والمشاريع
+model OutcomePrediction {
+  /// المعرف الفريد للتنبؤ
+  id                      String   @id @default(cuid())
+
+  /// معرف العنصر المنبأ
+  relatedId               String
+
+  /// نوع العنصر المنبأ
+  relatedType             String   @db.VarChar(50)
+
+  /// النتيجة المتوقعة
+  predictedOutcome        String   @db.VarChar(100)
+
+  /// درجة الثقة في التنبؤ (من 0 إلى 1)
+  confidence              Float    @db.Real
+
+  /// العوامل المؤثرة في التنبؤ
+  influencingFactors      Json
+
+  /// السيناريوهات المحتملة
+  scenarios               Json
+
+  /// التوصيات لتحسين النتائج
+  improvementSuggestions  Json
+
+  /// المخاطر المحتملة
+  potentialRisks          Json
+
+  /// الفرص المتاحة
+  opportunities           Json
+
+  /// البيانات التاريخية المستخدمة
+  historicalData          Json
+
+  /// نموذج التعلم الآلي المستخدم
+  mlModel                 String   @db.VarChar(100)
+
+  /// دقة النموذج
+  modelAccuracy           Float    @db.Real
+
+  /// تاريخ التنبؤ
+  predictedAt             DateTime @default(now())
+
+  /// تاريخ التحقق من الدقة
+  verifiedAt              DateTime?
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("outcome_predictions")
+}

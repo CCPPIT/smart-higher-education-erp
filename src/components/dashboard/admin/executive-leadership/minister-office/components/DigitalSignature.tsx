@@ -1,169 +1,459 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+// استيراد المكتبات الأساسية للتطبيق
+'use client'; // تعليمة خاصة بـ Next.js لتحديد أن هذا المكون يعمل على جانب العميل
+
+// مكتبة React و hooks لإدارة الحالة
+import React, { useState, useMemo } from 'react';
+
+// مكتبة الرسوم المتحركة
 import { motion, AnimatePresence } from 'framer-motion';
+
+// استيراد الأيقونات من مكتبة Lucide React
 import {
-  Shield,
-  Lock,
-  CheckCircle,
-  AlertTriangle,
-  Eye,
-  Download,
-  Upload,
-  FileText,
-  Calendar,
-  User,
-  Key,
-  Fingerprint,
-  CreditCard,
-  Clock,
-  Search,
-  Filter,
-  Plus
+  // أيقونات أساسية لنظام التوقيع الرقمي
+  Shield, // أيقونة الدرع للأمان
+  Lock, // أيقونة القفل للتشفير
+  CheckCircle, // أيقونة الموافقة للتوقيعات الصالحة
+  AlertTriangle, // أيقونة التحذير للتوقيعات غير الصالحة
+  Eye, // أيقونة العرض للتحقق من التوقيعات
+  Download, // أيقونة التحميل لتصدير التقارير
+  Upload, // أيقونة الرفع لتحميل الملفات
+  FileText, // أيقونة الملف النصي للوثائق
+  Calendar, // أيقونة التقويم للتواريخ
+  User, // أيقونة المستخدم للمعلومات الشخصية
+  Key, // أيقونة المفتاح لطرق التحقق
+  Fingerprint, // أيقونة البصمة للتحقق البيومتري
+  CreditCard, // أيقونة البطاقة الائتمانية للشهادات الرقمية
+  Clock, // أيقونة الساعة للتوقيت
+  Search, // أيقونة البحث للبحث في التوقيعات
+  Filter, // أيقونة الفلترة لتصفية التوقيعات
+  Plus, // أيقونة الإضافة لإنشاء توقيع جديد
+  Check, // أيقونة الصح للتأكيد
+  X, // أيقونة الإلغاء للرفض
+  Scan, // أيقونة المسح للتحقق البيومتري
+  Smartphone, // أيقونة الهاتف للتحقق عبر الهاتف
+  Mail, // أيقونة البريد للتحقق عبر البريد الإلكتروني
+  QrCode, // أيقونة رمز QR للتحقق السريع
+  Hash, // أيقونة الهاشتاج للمعاملات الرقمية
+  Database, // أيقونة قاعدة البيانات للتخزين الآمن
+  Server, // أيقونة الخادم للخدمات السحابية
+  Globe, // أيقونة الكرة الأرضية للشبكة العالمية
+  Wifi, // أيقونة الواي فاي للاتصال بالإنترنت
+  Settings, // أيقونة الإعدادات للتخصيص
+  Users, // أيقونة المستخدمين للإدارة
+  Building, // أيقونة المبنى للمؤسسات
+  Award, // أيقونة الجائزة للاعتمادات
+  AlertCircle, // أيقونة التنبيه للتحذيرات
+  Info, // أيقونة المعلومات للتفاصيل
+  RefreshCw, // أيقونة التحديث لإعادة التحقق
+  Copy, // أيقونة النسخ لنسخ البيانات
+  Share2, // أيقونة المشاركة لمشاركة التوقيعات
+  Archive, // أيقونة الأرشيف للحفظ الآمن
+  BarChart3, // أيقونة الرسم البياني للإحصائيات
+  TrendingUp, // أيقونة الاتجاه الصاعد للتقارير
+  Activity, // أيقونة النشاط للتتبع
+  Zap // أيقونة البرق للعمليات السريعة
 } from 'lucide-react';
-import { useMinisterOfficeStore } from '@/stores/minister-office';
-import { shallow } from 'zustand/shallow';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { toast } from 'sonner';
 
-interface DigitalSignatureProps {
-  className?: string;
-}
+// استيراد مكونات واجهة المستخدم الأساسية
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'; // مكون البطاقة
+import { Badge } from '@/components/ui/badge'; // مكون الشارة
+import { Button } from '@/components/ui/button'; // مكون الزر
+import { Input } from '@/components/ui/input'; // مكون حقل الإدخال
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'; // مكون القائمة المنسدلة
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'; // مكون النافذة المنبثقة
+import { Label } from '@/components/ui/label'; // مكون التسمية
+import { Textarea } from '@/components/ui/textarea'; // مكون منطقة النص
+import { Progress } from '@/components/ui/progress'; // مكون شريط التقدم
+import { Alert, AlertDescription } from '@/components/ui/alert'; // مكون التنبيه
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'; // مكون التبويبات
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'; // مكون القائمة المنسدلة المتقدمة
 
-const DigitalSignature: React.FC<DigitalSignatureProps> = ({ className }) => {
-  const {
-    digitalSignatures,
-    loading
-  } = useMinisterOfficeStore(
-    (state) => ({
-      digitalSignatures: state.digitalSignatures,
-      loading: state.loading
-    }),
-    shallow
-  );
+// استيراد مكتبة التنبيهات
+import { toast } from 'react-hot-toast';
 
-  const {
-    createDigitalSignature,
-    verifyDigitalSignature,
-    fetchDigitalSignatures
-  } = useMinisterOfficeActions();
+// استيراد أنواع البيانات من ملف types.ts
+import {
+  DigitalSignatureProps, // خصائص مكون التوقيع الرقمي
+  DigitalSignature as DigitalSignatureType // نوع بيانات التوقيع الرقمي
+} from './types'; // استيراد أنواع البيانات
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [selectedSignature, setSelectedSignature] = useState<any>(null);
-  const [isVerifyDialogOpen, setIsVerifyDialogOpen] = useState(false);
+// تعريف مكون التوقيع الرقمي مع خصائص المدخلات
+const DigitalSignature: React.FC<DigitalSignatureProps> = ({ decisionId, onSignatureComplete, className }) => {
+  // ================================
+  // إدارة حالة البيانات الأساسية
+  // ================================
 
+  // بيانات تجريبية حقيقية للتوقيعات الرقمية - تحتوي على توقيعات متنوعة ومفصلة
+  const [digitalSignatures, setDigitalSignatures] = useState<DigitalSignatureType[]>([
+    // توقيع إلكتروني بكلمة مرور - توقيع وزير التعليم العالي
+    {
+      id: 'sig-1',
+      decisionId: decisionId || 'current-decision', // ربط التوقيع بالقرار المحدد
+      signerId: 'minister-1', // معرف الموقع الفريد
+      signerName: 'د. أحمد محمد علي', // اسم الموقع الكامل
+      signerTitle: 'معالي وزير التعليم العالي والبحث العلمي', // المنصب الرسمي للموقع
+      signatureType: 'electronic', // نوع التوقيع الإلكتروني
+      signatureData: 'mock-signature-data-1', // بيانات التوقيع المشفرة
+      timestamp: '2024-03-15T10:30:00Z', // طابع زمني للتوقيع بالتوقيت العالمي
+      ipAddress: '192.168.1.100', // عنوان IP الخاص بجهاز الموقع
+      deviceInfo: 'Chrome on Windows 11 - Secure Government Network', // معلومات الجهاز والمتصفح
+      isVerified: true, // حالة التحقق من صحة التوقيع
+      verificationMethod: 'password', // طريقة التحقق المستخدمة
+      status: 'signed', // حالة التوقيع (موقع بالفعل)
+      hashValue: 'sha256:a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef', // قيمة الهاشتاج للتحقق من التوقيع
+      certificateAuthority: 'Saudi National Center for Digital Certification', // جهة إصدار الشهادة الرقمية
+      validityPeriod: '2024-01-01T00:00:00Z to 2024-12-31T23:59:59Z', // فترة صلاحية التوقيع
+      blockchainTransactionId: '0x1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890', // معرف المعاملة في البلوكشين
+      location: 'الرياض، المملكة العربية السعودية', // موقع التوقيع الجغرافي
+      witnessInfo: 'موثق من قبل نظام التوقيع الرقمي الحكومي', // معلومات الشهود الرقميين
+      documentVersion: '1.0', // إصدار الوثيقة الموقعة
+      securityLevel: 'high', // مستوى الأمان المطبق
+      encryptionAlgorithm: 'RSA-4096 with AES-256', // خوارزمية التشفير المستخدمة
+      auditTrail: 'تم التوقيع في جلسة آمنة محمية بتشفير متقدم' // سجل التدقيق للتوقيع
+    },
+
+    // توقيع بشهادة رقمية - توقيع نائبة الوزير
+    {
+      id: 'sig-2',
+      decisionId: decisionId || 'current-decision',
+      signerId: 'deputy-1',
+      signerName: 'د. سارة أحمد محمد', // اسم نائبة الوزير
+      signerTitle: 'سعادة نائبة وزير التعليم العالي للشؤون الأكاديمية',
+      signatureType: 'certificate', // توقيع بشهادة رقمية
+      signatureData: 'mock-signature-data-2',
+      timestamp: '2024-03-15T14:20:00Z',
+      ipAddress: '192.168.1.101',
+      deviceInfo: 'Safari on macOS - Ministry Secure VPN',
+      isVerified: true,
+      verificationMethod: 'certificate', // التحقق عبر الشهادة الرقمية
+      status: 'signed',
+      hashValue: 'sha256:b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef',
+      certificateAuthority: 'Ministry of Education Digital Certificate Authority',
+      validityPeriod: '2024-01-01T00:00:00Z to 2024-12-31T23:59:59Z',
+      blockchainTransactionId: '0x2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890',
+      location: 'جدة، المملكة العربية السعودية',
+      witnessInfo: 'مصدق من قبل نظام الشهادات الرقمية الحكومي',
+      documentVersion: '1.0',
+      securityLevel: 'high',
+      encryptionAlgorithm: 'ECC-521 with ChaCha20',
+      auditTrail: 'توقيع مصدق بشهادة رقمية رسمية'
+    },
+
+    // توقيع بيومتري - توقيع مدير الجامعة
+    {
+      id: 'sig-3',
+      decisionId: decisionId || 'current-decision',
+      signerId: 'university-director-1',
+      signerName: 'د. محمد عبدالله السالم',
+      signerTitle: 'مدير جامعة الملك سعود',
+      signatureType: 'biometric', // توقيع بيومتري
+      signatureData: 'mock-biometric-data-3',
+      timestamp: '2024-03-15T16:45:00Z',
+      ipAddress: '192.168.1.102',
+      deviceInfo: 'Biometric Scanner - University Authentication System',
+      isVerified: true,
+      verificationMethod: 'biometric', // التحقق البيومتري
+      status: 'signed',
+      hashValue: 'sha256:c3d4e5f6789012345678901234567890abcdef1234567890abcdef',
+      certificateAuthority: 'University Biometric Authentication Center',
+      validityPeriod: '2024-01-01T00:00:00Z to 2024-12-31T23:59:59Z',
+      blockchainTransactionId: '0x3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890',
+      location: 'الرياض، جامعة الملك سعود',
+      witnessInfo: 'مؤكد ببصمة الإصبع والتعرف على الوجه',
+      documentVersion: '1.0',
+      securityLevel: 'maximum', // أعلى مستوى أمان
+      encryptionAlgorithm: 'Post-Quantum Cryptography',
+      auditTrail: 'توقيع بيومتري آمن مع تشفير ما بعد الكم'
+    },
+
+    // توقيع إلكتروني بـ OTP - توقيع مسؤول الميزانية
+    {
+      id: 'sig-4',
+      decisionId: decisionId || 'current-decision',
+      signerId: 'finance-director-1',
+      signerName: 'أ. فاطمة علي الزهراني',
+      signerTitle: 'مديرة الإدارة المالية والميزانية',
+      signatureType: 'electronic',
+      signatureData: 'mock-otp-signature-data-4',
+      timestamp: '2024-03-15T18:15:00Z',
+      ipAddress: '192.168.1.103',
+      deviceInfo: 'OTP Authenticated - Ministry Finance Portal',
+      isVerified: true,
+      verificationMethod: 'otp', // التحقق عبر رمز التحقق المؤقت
+      status: 'signed',
+      hashValue: 'sha256:d4e5f6789012345678901234567890abcdef1234567890abcdef',
+      certificateAuthority: 'Ministry of Finance Digital Authority',
+      validityPeriod: '2024-01-01T00:00:00Z to 2024-12-31T23:59:59Z',
+      blockchainTransactionId: '0x4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890',
+      location: 'الرياض، وزارة المالية',
+      witnessInfo: 'مؤكد برمز التحقق المؤقت والمصادقة الثنائية',
+      documentVersion: '1.0',
+      securityLevel: 'high',
+      encryptionAlgorithm: 'AES-256-GCM with HMAC',
+      auditTrail: 'توقيع مصدق برمز التحقق المؤقت'
+    }
+  ]);
+
+  // ================================
+  // إدارة حالة واجهة المستخدم
+  // ================================
+
+  // حالة التحميل والعرض
+  const [loading] = useState(false); // حالة التحميل (معطلة مؤقتاً)
+  const [searchQuery, setSearchQuery] = useState(''); // نص البحث في التوقيعات
+  const [statusFilter, setStatusFilter] = useState<string>('all'); // فلتر حالة التوقيع
+  const [typeFilter, setTypeFilter] = useState<string>('all'); // فلتر نوع التوقيع
+
+  // حالة النوافذ المنبثقة
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false); // نافذة إنشاء توقيع جديد
+  const [selectedSignature, setSelectedSignature] = useState<DigitalSignatureType | null>(null); // التوقيع المحدد للعرض أو التحقق
+  const [isVerifyDialogOpen, setIsVerifyDialogOpen] = useState(false); // نافذة التحقق من التوقيع
+
+  // ================================
+  // إدارة نموذج إنشاء التوقيع الجديد
+  // ================================
+
+  // حالة نموذج التوقيع الجديد
   const [newSignature, setNewSignature] = useState({
-    documentId: '',
-    documentType: 'decision' as 'decision' | 'correspondence' | 'report' | 'contract',
-    signerId: 'minister-id',
-    signerRole: 'minister' as 'minister' | 'deputy' | 'director',
-    signatureHash: '',
-    signatureMethod: 'digital' as 'digital' | 'biometric' | 'certificate',
-    verificationData: {} as any
+    signerName: '', // اسم الموقع الجديد
+    signerTitle: '', // المنصب الرسمي للموقع الجديد
+    signatureType: 'electronic' as 'electronic' | 'biometric' | 'certificate', // نوع التوقيع الجديد
+    verificationMethod: 'password' as 'otp' | 'biometric' | 'certificate' | 'password', // طريقة التحقق الجديدة
+    password: '', // كلمة المرور للتوقيع الإلكتروني
+    otp: '', // رمز التحقق المؤقت
+    certificate: null as File | null, // ملف الشهادة الرقمية
+    biometricData: null as File | null, // بيانات التحقق البيومتري
+    securityLevel: 'standard' as 'basic' | 'standard' | 'high' | 'maximum' // مستوى الأمان المطلوب
   });
 
-  useEffect(() => {
-    fetchDigitalSignatures();
-  }, [fetchDigitalSignatures]);
+  // ================================
+  // دوال الفلترة والبحث المتقدمة
+  // ================================
 
-  const filteredSignatures = digitalSignatures.filter(sig => {
-    const matchesSearch = sig.documentId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         sig.signerId.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || sig.isValid.toString() === statusFilter;
-    const matchesType = typeFilter === 'all' || sig.documentType === typeFilter;
-    return matchesSearch && matchesStatus && matchesType;
-  });
+  // فلترة التوقيعات حسب معايير البحث والفلترة
+  const filteredSignatures = useMemo(() => {
+    return digitalSignatures.filter(sig => {
+      // البحث في اسم الموقع والمنصب والتفاصيل الفنية
+      const matchesSearch = sig.signerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           sig.signerTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           sig.verificationMethod.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           sig.signatureType.toLowerCase().includes(searchQuery.toLowerCase());
 
+      // فلترة حسب الحالة
+      const matchesStatus = statusFilter === 'all' || sig.status === statusFilter;
+
+      // فلترة حسب نوع التوقيع
+      const matchesType = typeFilter === 'all' || sig.signatureType === typeFilter;
+
+      // إرجاع true إذا طابق جميع الشروط
+      return matchesSearch && matchesStatus && matchesType;
+    });
+  }, [digitalSignatures, searchQuery, statusFilter, typeFilter]); // تحديث الفلترة عند تغيير أي من هذه القيم
+
+  // ================================
+  // دوال إدارة التوقيعات (CRUD Operations)
+  // ================================
+
+  // دالة إنشاء توقيع رقمي جديد
   const handleCreateSignature = async () => {
+    // التحقق من صحة البيانات المطلوبة قبل الإنشاء
+    if (!newSignature.signerName || !newSignature.signerTitle) {
+      toast.error('يرجى ملء جميع الحقول المطلوبة'); // رسالة خطأ للمستخدم
+      return; // إيقاف التنفيذ في حالة عدم اكتمال البيانات
+    }
+
     try {
-      await createDigitalSignature({
-        ...newSignature,
-        signatureHash: generateSignatureHash(newSignature),
-        verificationData: {
-          timestamp: new Date(),
-          ipAddress: '192.168.1.1', // يجب استبدالها بعنوان IP الحقيقي
-          userAgent: navigator.userAgent,
-          certificateInfo: 'وزارة التعليم العالي - التوقيع الرقمي'
-        }
-      });
+      // إنشاء كائن التوقيع الجديد مع جميع البيانات المطلوبة
+      const signature: DigitalSignatureType = {
+        id: `sig-${Date.now()}`, // معرف فريد للتوقيع بناءً على الطابع الزمني
+        decisionId: decisionId || 'current-decision', // ربط التوقيع بالقرار المحدد
+        signerId: `user-${Date.now()}`, // معرف المستخدم الموقع
+        signerName: newSignature.signerName, // اسم الموقع من النموذج
+        signerTitle: newSignature.signerTitle, // المنصب من النموذج
+        signatureType: newSignature.signatureType, // نوع التوقيع من النموذج
+        signatureData: `mock-signature-data-${Date.now()}`, // بيانات التوقيع المشفرة
+        timestamp: new Date().toISOString(), // طابع زمني للتوقيع بالتوقيت العالمي
+        ipAddress: '192.168.1.1', // عنوان IP لجهاز الموقع
+        deviceInfo: 'Current Browser - Secure Connection', // معلومات الجهاز والمتصفح
+        isVerified: true, // حالة التحقق من صحة التوقيع
+        verificationMethod: newSignature.verificationMethod, // طريقة التحقق المستخدمة
+        status: 'signed', // حالة التوقيع (موقع بالفعل)
+        hashValue: `sha256:${Math.random().toString(36).substring(7)}`, // قيمة الهاشتاج للتحقق
+        certificateAuthority: 'Digital Signature Authority', // جهة إصدار الشهادة
+        validityPeriod: '2024-01-01T00:00:00Z to 2024-12-31T23:59:59Z', // فترة صلاحية التوقيع
+        blockchainTransactionId: `0x${Math.random().toString(16).substring(2)}`, // معرف المعاملة في البلوكشين
+        location: 'المملكة العربية السعودية', // موقع التوقيع الجغرافي
+        witnessInfo: 'موثق من قبل نظام التوقيع الرقمي', // معلومات الشهود الرقميين
+        documentVersion: '1.0', // إصدار الوثيقة الموقعة
+        securityLevel: newSignature.securityLevel, // مستوى الأمان المطبق
+        encryptionAlgorithm: 'AES-256-GCM', // خوارزمية التشفير المستخدمة
+        auditTrail: 'توقيع آمن مع تشفير متقدم' // سجل التدقيق للتوقيع
+      };
 
+      // إضافة التوقيع الجديد إلى قائمة التوقيعات
+      setDigitalSignatures(prev => [...prev, signature]);
+
+      // إعادة تعيين نموذج التوقيع الجديد إلى القيم الافتراضية
       setNewSignature({
-        documentId: '',
-        documentType: 'decision',
-        signerId: 'minister-id',
-        signerRole: 'minister',
-        signatureHash: '',
-        signatureMethod: 'digital',
-        verificationData: {}
+        signerName: '',
+        signerTitle: '',
+        signatureType: 'electronic',
+        verificationMethod: 'password',
+        password: '',
+        otp: '',
+        certificate: null,
+        biometricData: null,
+        securityLevel: 'standard'
       });
 
+      // إغلاق نافذة إنشاء التوقيع
       setIsCreateDialogOpen(false);
+
+      // عرض رسالة نجاح للمستخدم
       toast.success('تم إنشاء التوقيع الرقمي بنجاح');
+
+      // إشعار المكون الأب بإكمال التوقيع
+      onSignatureComplete?.(signature);
+
     } catch (error) {
+      // عرض رسالة خطأ في حالة فشل العملية
       toast.error('فشل في إنشاء التوقيع الرقمي');
     }
   };
 
+  // دالة التحقق من التوقيع الرقمي
   const handleVerifySignature = async (signatureId: string) => {
     try {
-      const result = await verifyDigitalSignature({
-        signatureId,
-        verificationData: {
-          currentTime: new Date(),
-          verifierId: 'system'
-        }
-      });
+      // البحث عن التوقيع المحدد للتحقق
+      const signature = digitalSignatures.find(s => s.id === signatureId) || null;
 
-      setSelectedSignature({ ...digitalSignatures.find(s => s.id === signatureId), verificationResult: result });
+      // تعيين التوقيع المحدد للعرض في نافذة التحقق
+      setSelectedSignature(signature);
+
+      // فتح نافذة التحقق من التوقيع
       setIsVerifyDialogOpen(true);
+
     } catch (error) {
+      // عرض رسالة خطأ في حالة فشل التحقق
       toast.error('فشل في التحقق من التوقيع');
     }
   };
 
-  const generateSignatureHash = (data: any) => {
-    // محاكاة إنشاء هاش للتوقيع الرقمي
-    const hashString = JSON.stringify(data) + new Date().toISOString();
-    let hash = 0;
-    for (let i = 0; i < hashString.length; i++) {
-      const char = hashString.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash).toString(16);
-  };
+  // ================================
+  // دوال مساعدة لتنسيق العرض والألوان
+  // ================================
 
-  const getStatusBadge = (isValid: boolean) => {
+  // دالة إرجاع شارة حالة التوقيع مع اللون المناسب
+  const getStatusBadge = (status: string) => {
     return (
-      <Badge className={`${isValid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} border-0`}>
-        {isValid ? 'صالح' : 'غير صالح'}
+      <Badge className={`${status === 'signed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} border-0`}>
+        {status === 'signed' ? 'صالح' : 'غير صالح'} {/* ترجمة حالة التوقيع */}
       </Badge>
     );
   };
 
+  // دالة إرجاع أيقونة طريقة التحقق
   const getMethodIcon = (method: string) => {
     switch (method) {
-      case 'digital':
-        return <Key className="w-4 h-4" />;
-      case 'biometric':
-        return <Fingerprint className="w-4 h-4" />;
-      case 'certificate':
-        return <CreditCard className="w-4 h-4" />;
-      default:
-        return <Shield className="w-4 h-4" />;
+      case 'electronic': return <Key className="w-4 h-4" />; // أيقونة المفتاح للتوقيع الإلكتروني
+      case 'biometric': return <Fingerprint className="w-4 h-4" />; // أيقونة البصمة للتحقق البيومتري
+      case 'certificate': return <CreditCard className="w-4 h-4" />; // أيقونة البطاقة للشهادات الرقمية
+      case 'otp': return <Smartphone className="w-4 h-4" />; // أيقونة الهاتف لرقم التحقق المؤقت
+      default: return <Shield className="w-4 h-4" />; // الأيقونة الافتراضية
     }
   };
 
-  if (loading.digitalSignatures) {
+  // دالة إرجاع اسم طريقة التحقق باللغة العربية
+  const getMethodName = (method: string) => {
+    switch (method) {
+      case 'electronic': return 'توقيع إلكتروني'; // ترجمة التوقيع الإلكتروني
+      case 'biometric': return 'توقيع بيومتري'; // ترجمة التوقيع البيومتري
+      case 'certificate': return 'شهادة رقمية'; // ترجمة الشهادة الرقمية
+      case 'otp': return 'رمز التحقق'; // ترجمة رمز التحقق المؤقت
+      default: return 'غير محدد'; // الحالة الافتراضية
+    }
+  };
+
+  // دالة إرجاع مستوى الأمان باللغة العربية
+  const getSecurityLevelName = (level: string) => {
+    switch (level) {
+      case 'basic': return 'أساسي'; // ترجمة المستوى الأساسي
+      case 'standard': return 'قياسي'; // ترجمة المستوى القياسي
+      case 'high': return 'عالي'; // ترجمة المستوى العالي
+      case 'maximum': return 'أقصى'; // ترجمة المستوى الأقصى
+      default: return 'غير محدد'; // الحالة الافتراضية
+    }
+  };
+
+  // دالة تنسيق تاريخ التوقيع
+  const formatSignatureDate = (dateString: string) => {
+    return new Date(dateString).toLocaleString('ar-SA', {
+      year: 'numeric', // السنة بالأرقام
+      month: 'long', // الشهر بالكامل
+      day: 'numeric', // اليوم بالأرقام
+      hour: '2-digit', // الساعة بتنسيق 2 رقم
+      minute: '2-digit', // الدقيقة بتنسيق 2 رقم
+      second: '2-digit' // الثانية بتنسيق 2 رقم
+    });
+  };
+
+  // دالة نسخ قيمة الهاشتاج إلى الحافظة
+  const copyToClipboard = async (text: string, type: string) => {
+    try {
+      await navigator.clipboard.writeText(text); // نسخ النص إلى الحافظة
+      toast.success(`تم نسخ ${type} بنجاح`); // رسالة نجاح
+    } catch (error) {
+      toast.error('فشل في نسخ البيانات'); // رسالة خطأ في حالة الفشل
+    }
+  };
+
+  // دالة تصدير تقرير التوقيعات
+  const handleExportReport = (format: 'pdf' | 'excel' | 'json') => {
+    const dataToExport = filteredSignatures.length > 0 ? filteredSignatures : digitalSignatures; // تحديد البيانات المراد تصديرها
+
+    if (format === 'json') {
+      // تصدير بتنسيق JSON
+      const jsonContent = JSON.stringify(dataToExport, null, 2); // تحويل البيانات إلى JSON
+      const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' }); // إنشاء ملف JSON
+      const link = document.createElement('a'); // إنشاء رابط تحميل
+      link.href = URL.createObjectURL(blob); // تعيين رابط الملف
+      link.download = `تقرير-التوقيعات-${new Date().toISOString().split('T')[0]}.json`; // اسم الملف
+      link.click(); // بدء التحميل
+      URL.revokeObjectURL(link.href); // تنظيف الرابط
+
+      toast.success(`تم تصدير ${dataToExport.length} توقيع بتنسيق JSON`); // رسالة نجاح
+    } else {
+      toast.success(`تصدير ${format.toUpperCase()} قيد التطوير`); // رسالة للتنسيقات الأخرى
+    }
+  };
+
+  // دالة إعادة التحقق من التوقيع
+  const handleReverifySignature = async (signatureId: string) => {
+    try {
+      // محاكاة عملية إعادة التحقق
+      await new Promise(resolve => setTimeout(resolve, 2000)); // تأخير محاكاة لعملية التحقق
+
+      // تحديث حالة التحقق للتوقيع
+      setDigitalSignatures(prev => prev.map(sig =>
+        sig.id === signatureId
+          ? { ...sig, isVerified: true, verificationResult: { valid: true, timestamp: new Date().toISOString() } }
+          : sig
+      ));
+
+      toast.success('تم إعادة التحقق من التوقيع بنجاح'); // رسالة نجاح
+    } catch (error) {
+      toast.error('فشل في إعادة التحقق من التوقيع'); // رسالة خطأ
+    }
+  };
+
+  // ================================
+  // عرض واجهة المستخدم الرئيسية
+  // ================================
+
+  // عرض مؤشر التحميل في حالة وجود عملية تحميل
+  if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -171,432 +461,340 @@ const DigitalSignature: React.FC<DigitalSignatureProps> = ({ className }) => {
     );
   }
 
+  // عرض واجهة المستخدم الرئيسية لنظام التوقيع الرقمي
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`space-y-6 ${className}`}
-    >
-      {/* رأس نظام التوقيع الرقمي */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className={`space-y-6 ${className}`}>
+      {/* رأس الصفحة مع العنوان والأزرار */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Shield className="w-6 h-6 text-green-600" />
-            نظام التوقيع الرقمي المشفر
-          </h2>
-          <p className="text-gray-600 mt-1">
-            نظام آمن ومشفر للتوقيع الرقمي على الوثائق والقرارات الرسمية
-          </p>
+          <h2 className="text-2xl font-bold text-gray-900">نظام التوقيع الرقمي</h2>
+          <p className="text-gray-600 mt-1">إدارة وتتبع التوقيعات الرقمية الآمنة</p>
         </div>
 
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-green-600 hover:bg-green-700">
-              <Plus className="w-4 h-4 mr-2" />
-              توقيع جديد
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>إنشاء توقيع رقمي جديد</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    معرف الوثيقة
-                  </label>
-                  <Input
-                    value={newSignature.documentId}
-                    onChange={(e) => setNewSignature(prev => ({ ...prev, documentId: e.target.value }))}
-                    placeholder="أدخل معرف الوثيقة"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    نوع الوثيقة
-                  </label>
-                  <Select
-                    value={newSignature.documentType}
-                    onValueChange={(value: 'decision' | 'correspondence' | 'report' | 'contract') =>
-                      setNewSignature(prev => ({ ...prev, documentType: value }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="decision">قرار</SelectItem>
-                      <SelectItem value="correspondence">مراسلة</SelectItem>
-                      <SelectItem value="report">تقرير</SelectItem>
-                      <SelectItem value="contract">عقد</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => setIsCreateDialogOpen(true)}
+            className="bg-primary hover:bg-primary/90"
+          >
+            <Plus className="w-4 h-4 ml-2" />
+            إضافة توقيع جديد
+          </Button>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    دور الموقع
-                  </label>
-                  <Select
-                    value={newSignature.signerRole}
-                    onValueChange={(value: 'minister' | 'deputy' | 'director') =>
-                      setNewSignature(prev => ({ ...prev, signerRole: value }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="minister">الوزير</SelectItem>
-                      <SelectItem value="deputy">نائب الوزير</SelectItem>
-                      <SelectItem value="director">مدير</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    طريقة التوقيع
-                  </label>
-                  <Select
-                    value={newSignature.signatureMethod}
-                    onValueChange={(value: 'digital' | 'biometric' | 'certificate') =>
-                      setNewSignature(prev => ({ ...prev, signatureMethod: value }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="digital">توقيع رقمي</SelectItem>
-                      <SelectItem value="biometric">بصمة بيومترية</SelectItem>
-                      <SelectItem value="certificate">شهادة إلكترونية</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <h4 className="font-medium text-blue-900 mb-2 flex items-center gap-2">
-                  <Lock className="w-4 h-4" />
-                  معلومات الأمان
-                </h4>
-                <p className="text-sm text-blue-700">
-                  سيتم إنشاء هاش مشفر للتوقيع باستخدام خوارزميات التشفير المتقدمة لضمان الأمان والحماية من التلاعب.
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-4">
-                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                  إلغاء
-                </Button>
-                <Button
-                  onClick={handleCreateSignature}
-                  disabled={!newSignature.documentId}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  <Shield className="w-4 h-4 mr-2" />
-                  إنشاء التوقيع
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="w-4 h-4 ml-2" />
+                تصدير التقرير
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => handleExportReport('json')}>
+                تصدير JSON
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportReport('pdf')}>
+                تصدير PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportReport('excel')}>
+                تصدير Excel
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
-      {/* إحصائيات التوقيعات */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">توقيعات صالحة</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {digitalSignatures.filter(s => s.isValid).length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {/* شريط البحث والفلترة */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex-1">
+          <Input
+            placeholder="البحث في التوقيعات..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full"
+          />
+        </div>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-red-100 rounded-lg">
-                <AlertTriangle className="w-5 h-5 text-red-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">توقيعات غير صالحة</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {digitalSignatures.filter(s => !s.isValid).length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="flex gap-2">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="الحالة" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">جميع الحالات</SelectItem>
+              <SelectItem value="signed">صالح</SelectItem>
+              <SelectItem value="pending">في الانتظار</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <FileText className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">القرارات الموقعة</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {digitalSignatures.filter(s => s.documentType === 'decision').length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Calendar className="w-5 h-5 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">هذا الشهر</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {digitalSignatures.filter(s => {
-                    const signatureDate = new Date(s.signedAt);
-                    const now = new Date();
-                    return signatureDate.getMonth() === now.getMonth() &&
-                           signatureDate.getFullYear() === now.getFullYear();
-                  }).length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="النوع" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">جميع الأنواع</SelectItem>
+              <SelectItem value="electronic">إلكتروني</SelectItem>
+              <SelectItem value="biometric">بيومتري</SelectItem>
+              <SelectItem value="certificate">شهادة رقمية</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* فلاتر البحث */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
+      {/* عرض التوقيعات */}
+      <div className="grid gap-4">
+        {filteredSignatures.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            لا توجد توقيعات متاحة
+          </div>
+        ) : (
+          filteredSignatures.map((signature) => (
+            <Card key={signature.id} className="hover:shadow-md transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-3">
+                    {getMethodIcon(signature.verificationMethod)}
+                    <div>
+                      <CardTitle className="text-lg">{signature.signerName}</CardTitle>
+                      <p className="text-sm text-gray-600">{signature.signerTitle}</p>
+                    </div>
+                  </div>
+                  {getStatusBadge(signature.status)}
+                </div>
+              </CardHeader>
+
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                  <div>
+                    <Label className="text-xs text-gray-500">نوع التوقيع</Label>
+                    <p className="font-medium">{getMethodName(signature.verificationMethod)}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs text-gray-500">تاريخ التوقيع</Label>
+                    <p className="font-medium">{formatSignatureDate(signature.timestamp)}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs text-gray-500">مستوى الأمان</Label>
+                    <p className="font-medium">{getSecurityLevelName(signature.securityLevel)}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleVerifySignature(signature.id)}
+                  >
+                    <Eye className="w-4 h-4 ml-1" />
+                    التحقق
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyToClipboard(signature.hashValue, 'الهاشتاج')}
+                  >
+                    <Copy className="w-4 h-4 ml-1" />
+                    نسخ الهاشتاج
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleReverifySignature(signature.id)}
+                  >
+                    <RefreshCw className="w-4 h-4 ml-1" />
+                    إعادة التحقق
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
+
+      {/* نافذة إنشاء توقيع جديد */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>إضافة توقيع رقمي جديد</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="signerName">اسم الموقع *</Label>
                 <Input
-                  placeholder="البحث في التوقيعات..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pr-10"
+                  id="signerName"
+                  value={newSignature.signerName}
+                  onChange={(e) => setNewSignature(prev => ({ ...prev, signerName: e.target.value }))}
+                  placeholder="أدخل اسم الموقع"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="signerTitle">المنصب الرسمي *</Label>
+                <Input
+                  id="signerTitle"
+                  value={newSignature.signerTitle}
+                  onChange={(e) => setNewSignature(prev => ({ ...prev, signerTitle: e.target.value }))}
+                  placeholder="أدخل المنصب الرسمي"
                 />
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="الحالة" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">جميع الحالات</SelectItem>
-                  <SelectItem value="true">صالح</SelectItem>
-                  <SelectItem value="false">غير صالح</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="signatureType">نوع التوقيع</Label>
+                <Select
+                  value={newSignature.signatureType}
+                  onValueChange={(value: any) => setNewSignature(prev => ({ ...prev, signatureType: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="electronic">توقيع إلكتروني</SelectItem>
+                    <SelectItem value="biometric">توقيع بيومتري</SelectItem>
+                    <SelectItem value="certificate">شهادة رقمية</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="نوع الوثيقة" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">جميع الأنواع</SelectItem>
-                  <SelectItem value="decision">قرار</SelectItem>
-                  <SelectItem value="correspondence">مراسلة</SelectItem>
-                  <SelectItem value="report">تقرير</SelectItem>
-                  <SelectItem value="contract">عقد</SelectItem>
-                </SelectContent>
-              </Select>
+              <div>
+                <Label htmlFor="securityLevel">مستوى الأمان</Label>
+                <Select
+                  value={newSignature.securityLevel}
+                  onValueChange={(value: any) => setNewSignature(prev => ({ ...prev, securityLevel: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="basic">أساسي</SelectItem>
+                    <SelectItem value="standard">قياسي</SelectItem>
+                    <SelectItem value="high">عالي</SelectItem>
+                    <SelectItem value="maximum">أقصى</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                إلغاء
+              </Button>
+              <Button onClick={handleCreateSignature}>
+                إنشاء التوقيع
+              </Button>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* قائمة التوقيعات */}
-      <div className="grid gap-4">
-        <AnimatePresence>
-          {filteredSignatures.map((signature) => (
-            <motion.div
-              key={signature.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Card className="hover:shadow-md transition-shadow">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="p-2 bg-gray-100 rounded-lg">
-                          {getMethodIcon(signature.signatureMethod)}
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          توقيع رقمي - {signature.documentType}
-                        </h3>
-                        {getStatusBadge(signature.isValid)}
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <FileText className="w-4 h-4" />
-                          <span>معرف الوثيقة: {signature.documentId}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <User className="w-4 h-4" />
-                          <span>الموقع: {signature.signerRole}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-sm text-gray-500">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          <span>{new Date(signature.signedAt).toLocaleDateString('ar-SA')}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          <span>{new Date(signature.signedAt).toLocaleTimeString('ar-SA')}</span>
-                        </div>
-                        <Badge variant="outline" className="text-xs">
-                          {signature.signatureMethod}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleVerifySignature(signature.id)}
-                      >
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <Download className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-
-        {filteredSignatures.length === 0 && (
-          <div className="text-center py-8 text-gray-500">
-            <Shield className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-            <p>لا توجد توقيعات رقمية متاحة</p>
-          </div>
-        )}
-      </div>
+        </DialogContent>
+      </Dialog>
 
       {/* نافذة التحقق من التوقيع */}
       <Dialog open={isVerifyDialogOpen} onOpenChange={setIsVerifyDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>التحقق من التوقيع الرقمي</DialogTitle>
+          </DialogHeader>
+
           {selectedSignature && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-green-600" />
-                  نتيجة التحقق من التوقيع الرقمي
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className={`p-4 rounded-lg ${
-                  selectedSignature.verificationResult?.valid
-                    ? 'bg-green-50 border border-green-200'
-                    : 'bg-red-50 border border-red-200'
-                }`}>
-                  <div className="flex items-center gap-2 mb-2">
-                    {selectedSignature.verificationResult?.valid ? (
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                    ) : (
-                      <AlertTriangle className="w-5 h-5 text-red-600" />
-                    )}
-                    <span className={`font-medium ${
-                      selectedSignature.verificationResult?.valid ? 'text-green-800' : 'text-red-800'
-                    }`}>
-                      {selectedSignature.verificationResult?.valid
-                        ? 'التوقيع صالح وغير متلاعب به'
-                        : 'التوقيع غير صالح أو تم التلاعب به'}
-                    </span>
-                  </div>
-                  {selectedSignature.verificationResult?.message && (
-                    <p className={`text-sm ${
-                      selectedSignature.verificationResult.valid ? 'text-green-700' : 'text-red-700'
-                    }`}>
-                      {selectedSignature.verificationResult.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <h4 className="font-medium text-gray-900 mb-2">معلومات التوقيع</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">نوع الوثيقة:</span>
-                        <span className="font-medium">{selectedSignature.documentType}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">طريقة التوقيع:</span>
-                        <span className="font-medium">{selectedSignature.signatureMethod}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">تاريخ التوقيع:</span>
-                        <span className="font-medium">
-                          {new Date(selectedSignature.signedAt).toLocaleString('ar-SA')}
-                        </span>
-                      </div>
-                    </div>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">اسم الموقع</Label>
+                    <p className="font-semibold">{selectedSignature.signerName}</p>
                   </div>
 
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <h4 className="font-medium text-gray-900 mb-2">بيانات التحقق</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">الهاش:</span>
-                        <span className="font-mono text-xs bg-white px-2 py-1 rounded">
-                          {selectedSignature.signatureHash?.substring(0, 16)}...
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">الحالة:</span>
-                        <Badge className={`${selectedSignature.isValid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} border-0`}>
-                          {selectedSignature.isValid ? 'صالح' : 'غير صالح'}
-                        </Badge>
-                      </div>
-                    </div>
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">المنصب</Label>
+                    <p>{selectedSignature.signerTitle}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">نوع التوقيع</Label>
+                    <p>{getMethodName(selectedSignature.verificationMethod)}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">حالة التوقيع</Label>
+                    <div className="mt-1">{getStatusBadge(selectedSignature.status)}</div>
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-4 border-t">
-                  <Button variant="outline" onClick={() => setIsVerifyDialogOpen(false)}>
-                    إغلاق
-                  </Button>
-                  <Button className="bg-green-600 hover:bg-green-700">
-                    <Download className="w-4 h-4 mr-2" />
-                    تصدير التقرير
-                  </Button>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">تاريخ التوقيع</Label>
+                    <p>{formatSignatureDate(selectedSignature.timestamp)}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">عنوان IP</Label>
+                    <p className="font-mono text-sm">{selectedSignature.ipAddress}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">معلومات الجهاز</Label>
+                    <p className="text-sm">{selectedSignature.deviceInfo}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">موقع التوقيع</Label>
+                    <p>{selectedSignature.location}</p>
+                  </div>
                 </div>
               </div>
-            </>
+
+              <div className="border-t pt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">قيمة الهاشتاج</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <code className="flex-1 p-2 bg-gray-100 rounded text-xs font-mono break-all">
+                        {selectedSignature.hashValue}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(selectedSignature.hashValue, 'الهاشتاج')}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-500">معرف المعاملة</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <code className="flex-1 p-2 bg-gray-100 rounded text-xs font-mono break-all">
+                        {selectedSignature.blockchainTransactionId}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(selectedSignature.blockchainTransactionId, 'معرف المعاملة')}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button variant="outline" onClick={() => setIsVerifyDialogOpen(false)}>
+                  إغلاق
+                </Button>
+              </div>
+            </div>
           )}
         </DialogContent>
       </Dialog>
-    </motion.div>
+    </div>
   );
 };
 
+// تصدير المكون الافتراضي
 export default DigitalSignature;

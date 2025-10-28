@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseProcedure, createTRPCRouter } from '../init';
 import prisma from '@/lib/db';
+import { revolutionaryFeaturesRouter } from './revolutionary-features';
 
 // مخططات التحقق من البيانات
 const correspondenceSchema = z.object({
@@ -22,6 +23,12 @@ const decisionSchema = z.object({
   decisionNumber: z.string().min(1, 'رقم القرار مطلوب'),
   budget: z.number().positive().optional(),
   implementationDate: z.date().optional(),
+  status: z.enum(['draft', 'review', 'approved', 'implemented', 'cancelled']).default('draft'),
+  createdAt: z.date().default(() => new Date()),
+  updatedAt: z.date().default(() => new Date()),
+  approvedBy: z.string().nullable().optional(),
+  approvedAt: z.date().nullable().optional(),
+  relatedCorrespondenceId: z.string().nullable().optional(),
 });
 
 const meetingSchema = z.object({
@@ -588,8 +595,15 @@ export const ministerOfficeRouter = createTRPCRouter({
     create: baseProcedure
       .input(decisionSchema)
       .mutation(async ({ input }) => {
+        // تحويل التواريخ إلى ISO strings إذا لم تكن كذلك
+        const decisionData = {
+          ...input,
+          createdAt: input.createdAt || new Date(),
+          updatedAt: input.updatedAt || new Date(),
+        };
+
         return await prisma.ministerDecision.create({
-          data: input,
+          data: decisionData,
         });
       }),
 
@@ -629,9 +643,15 @@ export const ministerOfficeRouter = createTRPCRouter({
         data: decisionSchema.partial(),
       }))
       .mutation(async ({ input }) => {
+        // تحويل التواريخ إلى ISO strings إذا لم تكن كذلك
+        const updateData = {
+          ...input.data,
+          ...(input.data.updatedAt && { updatedAt: new Date(input.data.updatedAt) }),
+        };
+
         return await prisma.ministerDecision.update({
           where: { id: input.id },
-          data: input.data,
+          data: updateData,
         });
       }),
 
@@ -713,8 +733,8 @@ export const ministerOfficeRouter = createTRPCRouter({
   // نظام إدارة المشاريع والمهام الذكي
   projects: projectsRouter,
 
-  // نظام إدارة المهام الذكي
-  tasks: tasksRouter,
+  // نظام الميزات الثورية والذكاء الاصطناعي المتقدم - 20 ميزة عالمية
+  revolutionary: revolutionaryFeaturesRouter,
 
   // نظام التقارير
   reports: {

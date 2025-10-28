@@ -7,7 +7,21 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:seed": "tsx prisma/seed.ts"
+    "setup": "tsx scripts/setup-system.ts",
+    "docker:setup": "bash docker-setup.sh",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "db:reset": "prisma migrate reset",
+    "revolutionary:start": "tsx scripts/run-revolutionary-system.ts",
+    "revolutionary:seed": "tsx prisma/seed-revolutionary.ts",
+    "revolutionary:auto": "tsx scripts/auto-run-revolutionary.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

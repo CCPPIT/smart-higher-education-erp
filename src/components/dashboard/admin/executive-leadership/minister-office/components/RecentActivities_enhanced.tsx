@@ -40,8 +40,7 @@ import {
   PRIORITY_LEVELS,
   STATUS_TYPES,
   CONFIDENTIALITY_LEVELS,
-  RISK_LEVELS,
-  NOTIFICATION_TYPES
+  RISK_LEVELS
 } from './types';
 
 import { ActivitiesHeader } from './ActivitiesHeader';
@@ -199,7 +198,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   // دوال CRUD
   const handleCreateActivity = async () => {
     try {
-      await createActivityMutation.mutateAsync({
+      await createActivityMutation.mutate({
         type: newActivity.type!,
         title: newActivity.title!,
         description: newActivity.description,
@@ -236,7 +235,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
     if (!editingActivity || !editingActivity.id) return;
 
     try {
-      await updateActivityMutation.mutateAsync({
+      await updateActivityMutation.mutate({
         id: editingActivity.id,
         type: editingActivity.type,
         title: editingActivity.title,
@@ -262,7 +261,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
     if (!deletingActivity || !deletingActivity.id) return;
 
     try {
-      await deleteActivityMutation.mutateAsync(deletingActivity.id);
+      await deleteActivityMutation.mutate(deletingActivity.id);
       toast.success('تم حذف النشاط بنجاح');
       setDeletingActivity(null);
       queryClient.invalidateQueries({ queryKey: ['ministerOffice.activities.getRecent'] });

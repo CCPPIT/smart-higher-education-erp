@@ -93,7 +93,7 @@ export const AdvancedPredictiveAnalytics: React.FC<AdvancedPredictiveAnalyticsPr
 
   const generateInsights = async () => {
     try {
-      const result = await generateInsightsMutation.mutateAsync({
+      const result = await generateInsightsMutation.mutate({
         timeframe: selectedTimeframe,
         category: selectedCategory
       });

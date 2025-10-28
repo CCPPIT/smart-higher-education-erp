@@ -648,6 +648,7 @@ const Notifications = ({ className = '' }: NotificationsProps) => {
             size="sm"
             onClick={() => markAllAsRead()}
             {...(unreadCount === 0 ? { disabled: true } : {})}
+            suppressHydrationWarning
             className="text-xs sm:text-sm px-2 sm:px-3"
           >
             <Check className="w-3 h-3 sm:w-4 sm:h-4 ml-1 sm:ml-2" />
