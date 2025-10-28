@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: smart-erp-postgres
+    environment:
+      POSTGRES_DB: smart_higher_education_erp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - smart-erp-network
+
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-erp-app
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/smart_higher_education_erp
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: your-nextauth-secret-key-here
+      TRPC_URL: http://localhost:3000/api/trpc
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - postgres
+    networks:
+      - smart-erp-network
+    command: npm run dev
+
+  # Prisma Studio (Optional)
+  prisma-studio:
+    image: node:18-alpine
+    container_name: smart-erp-prisma-studio
+    working_dir: /app
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/smart_higher_education_erp
+    ports:
+      - "5555:5555"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - postgres
+    networks:
+      - smart-erp-network
+    command: npx prisma studio --port 5555
+
+volumes:
+  postgres_data:
+
+networks:
+  smart-erp-network:
+    driver: bridge

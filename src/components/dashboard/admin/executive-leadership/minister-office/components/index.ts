@@ -12,7 +12,7 @@ export { default as CorrespondenceSystem } from './CorrespondenceSystem';
 export { default as DecisionDashboard } from './DecisionDashboard';
 export { default as PerformanceAnalytics } from './PerformanceAnalytics';
 export { default as MeetingManager } from './MeetingManager';
-export { default as DigitalSignature } from './DigitalSignature';
+export { default as TaskManager } from './DecisionTaskManager';
 export { default as InstantReports } from './InstantReports';
 export { default as GovernmentIntegration } from './GovernmentIntegration';
 export { default as SmartArchive } from './SmartArchive';

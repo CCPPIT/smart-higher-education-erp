@@ -139,7 +139,7 @@ export const MinisterStats: React.FC<MinisterStatsProps> = ({ className = "" }) 
         status: newStat.status || 'info'
       };
 
-      await createStatMutation.mutateAsync(statData);
+      await createStatMutation.mutate(statData);
 
       toast.success('تم إنشاء الإحصائية بنجاح');
       setIsCreateDialogOpen(false);
@@ -165,7 +165,7 @@ export const MinisterStats: React.FC<MinisterStatsProps> = ({ className = "" }) 
     if (!editingStat) return;
 
     try {
-      await updateStatMutation.mutateAsync({
+      await updateStatMutation.mutate({
         id: editingStat.id!,
         title: editingStat.title,
         value: editingStat.value,
@@ -191,7 +191,7 @@ export const MinisterStats: React.FC<MinisterStatsProps> = ({ className = "" }) 
     if (!deletingStat) return;
 
     try {
-      await deleteStatMutation.mutateAsync({ id: deletingStat.id! });
+      await deleteStatMutation.mutate({ id: deletingStat.id! });
       toast.success('تم حذف الإحصائية بنجاح');
       setDeletingStat(null);
       queryClient.invalidateQueries({ queryKey: ['ministerOffice.dashboard.getCustomStats'] });

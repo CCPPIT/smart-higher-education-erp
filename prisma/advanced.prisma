@@ -1,0 +1,891 @@
+// ============================================================================
+// ملف النماذج المتقدمة والإضافية
+// يحتوي على النماذج المتقدمة مثل إدارة الوثائق والتعاون والتقييمات
+// تاريخ الإنشاء: 2025
+// الإصدار: 1.0.0
+// ============================================================================
+
+// نظام إدارة الوثائق الذكي
+// يدير الوثائق بطريقة ذكية مع إمكانيات البحث المتقدم والتصنيف التلقائي
+model SmartDocumentManager {
+  /// المعرف الفريد للوثيقة
+  id                      String   @id @default(cuid())
+
+  /// عنوان الوثيقة
+  title                   String
+
+  /// وصف الوثيقة
+  description             String
+
+  /// نوع الوثيقة
+  documentType            String   @db.VarChar(50)
+
+  /// تصنيف الوثيقة التلقائي
+  autoCategory            String   @db.VarChar(50)
+
+  /// كلمات مفتاحية مستخرجة تلقائياً
+  extractedKeywords       String[]
+
+  /// ملخص تلقائي للوثيقة
+  autoSummary             String?
+
+  /// اللغة المكتشفة للوثيقة
+  detectedLanguage        String   @db.VarChar(10)
+
+  /// مستوى السرية والأمان
+  securityLevel           String   @db.VarChar(20)
+
+  /// مسار الملف الأصلي
+  filePath                String
+
+  /// حجم الملف بالبايت
+  fileSize                Int
+
+  /// امتداد الملف
+  fileExtension           String   @db.VarChar(10)
+
+  /// محتوى الوثيقة المستخرج (للوثائق النصية)
+  extractedContent        String?
+
+  /// البيانات الوصفية للوثيقة
+  metadata                Json
+
+  /// إصدارات الوثيقة السابقة
+  versions                Json
+
+  /// الروابط والمراجع في الوثيقة
+  references              Json
+
+  /// تاريخ إنشاء الوثيقة
+  createdAt               DateTime @default(now())
+
+  /// تاريخ آخر تعديل
+  modifiedAt              DateTime @updatedAt
+
+  /// الموظف الذي أنشأ الوثيقة
+  createdBy               String
+
+  /// عدد مرات الوصول للوثيقة
+  accessCount             Int      @default(0)
+
+  /// آخر تاريخ وصول للوثيقة
+  lastAccessedAt          DateTime?
+
+  /// معرف القرار المرتبط بالوثيقة
+  relatedDecisionId       String?
+
+  /// معرف المراسلة المرتبطة بالوثيقة
+  relatedCorrespondenceId String?
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision?    @relation(fields: [relatedDecisionId], references: [id])
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+
+  @@map("smart_document_manager")
+}
+
+// نظام التعاون والمشاركة المتقدم
+// يدير عمليات التعاون والمشاركة بين الموظفين والإدارات المختلفة
+model CollaborationSystem {
+  /// المعرف الفريد للجلسة التعاونية
+  id                      String   @id @default(cuid())
+
+  /// عنوان الجلسة التعاونية
+  title                   String
+
+  /// وصف الجلسة وأهدافها
+  description             String
+
+  /// نوع التعاون (مشروع، قرار، اجتماع)
+  collaborationType       String   @db.VarChar(50)
+
+  /// حالة التعاون
+  status                  String   @default("active") @db.VarChar(20)
+
+  /// أعضاء الفريق المشاركين
+  teamMembers             Json
+
+  /// الأدوار والصلاحيات
+  roles                   Json
+
+  /// قنوات التواصل المستخدمة
+  communicationChannels   Json
+
+  /// المهام المشتركة
+  sharedTasks             Json
+
+  /// الملفات المشتركة
+  sharedFiles             Json
+
+  /// سجل النشاطات والتفاعلات
+  activityLog             Json
+
+  /// التعليقات والمناقشات
+  comments                Json
+
+  /// تاريخ بدء التعاون
+  startedAt               DateTime @default(now())
+
+  /// تاريخ انتهاء التعاون
+  endedAt                 DateTime?
+
+  /// منشئ الجلسة التعاونية
+  createdBy               String
+
+  /// معرف القرار المرتبط بالتعاون
+  relatedDecisionId       String?
+
+  /// معرف الاجتماع المرتبط بالتعاون
+  relatedMeetingId        String?
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedDecisionId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedMeetingId], references: [id])
+
+  @@map("collaboration_system")
+}
+
+// نظام التقييم والمراجعة الشامل
+// يدير عمليات التقييم والمراجعة للقرارات والمشاريع والأداء
+model EvaluationReview {
+  /// المعرف الفريد للتقييم
+  id                      String   @id @default(cuid())
+
+  /// عنوان التقييم
+  title                   String
+
+  /// نوع التقييم
+  evaluationType          String   @db.VarChar(50)
+
+  /// معرف العنصر المقيم
+  relatedId               String
+
+  /// نوع العنصر المقيم
+  relatedType             String   @db.VarChar(50)
+
+  /// الدرجة العامة للتقييم (من 1 إلى 10)
+  overallScore            Float
+
+  /// تفاصيل التقييم
+  evaluationDetails       Json
+
+  /// نقاط القوة
+  strengths               String[]
+
+  /// نقاط التحسين
+  improvements            String[]
+
+  /// التوصيات للمستقبل
+  recommendations         Json
+
+  /// المعايير المستخدمة في التقييم
+  evaluationCriteria      Json
+
+  /// المقارنة مع المعايير الخارجية
+  benchmarkComparison     Json
+
+  /// تاريخ إجراء التقييم
+  evaluatedAt             DateTime @default(now())
+
+  /// الموظف المسؤول عن التقييم
+  evaluatedBy             String
+
+  /// حالة التقييم
+  status                  String   @default("completed") @db.VarChar(20)
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [relatedId], references: [id])
+
+  @@map("evaluation_reviews")
+}
+
+// نظام إدارة المهام الآلية
+// ينشئ ويدير المهام تلقائياً بناءً على القرارات والأحداث
+model AutomatedTasks {
+  /// المعرف الفريد للمهمة
+  id                      String   @id @default(cuid())
+
+  /// عنوان المهمة
+  title                   String
+
+  /// وصف المهمة
+  description             String
+
+  /// نوع المهمة
+  taskType                String   @db.VarChar(50)
+
+  /// أولوية المهمة
+  priority                String   @default("medium") @db.VarChar(20)
+
+  /// حالة المهمة
+  status                  String   @default("pending") @db.VarChar(20)
+
+  /// معرف العنصر المولد للمهمة
+  generatedFromId         String
+
+  /// نوع العنصر المولد للمهمة
+  generatedFromType       String   @db.VarChar(50)
+
+  /// الموظف المسؤول عن المهمة
+  assignedTo              String?
+
+  /// تاريخ البدء المطلوب
+  startDate               DateTime?
+
+  /// تاريخ الانتهاء المطلوب
+  dueDate                 DateTime?
+
+  /// تاريخ الانتهاء الفعلي
+  completedAt             DateTime?
+
+  /// المهام الفرعية التلقائية
+  subtasks                Json
+
+  /// المعالم المطلوب تحقيقها
+  milestones              Json
+
+  /// الموارد المطلوبة
+  requiredResources       Json
+
+  /// تاريخ إنشاء المهمة التلقائي
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للمهمة
+  updatedAt               DateTime @updatedAt
+
+  /// هل تم إنشاء المهمة تلقائياً بواسطة النظام
+  autoGenerated           Boolean  @default(true)
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [generatedFromId], references: [id])
+  meeting                 MinisterMeeting? @relation(fields: [generatedFromId], references: [id])
+
+  @@map("automated_tasks")
+}
+
+// نظام الأرشفة الذكي الشامل
+// يحافظ على جميع الوثائق والقرارات بطريقة منظمة مع إمكانية البحث والاسترجاع السريع
+model Archive {
+  /// المعرف الفريد للأرشيف
+  id                      String   @id @default(cuid())
+
+  /// عنوان الأرشيف
+  title                   String
+
+  /// وصف محتوى الأرشيف
+  description             String
+
+  /// تصنيف محتوى الأرشيف
+  category                String   @db.VarChar(50)
+
+  /// نوع الأرشفة المستخدم
+  archiveType             String   @default("digital") @db.VarChar(20)
+
+  /// معرف العنصر الأصلي المؤرشف
+  relatedId               String
+
+  /// نوع العنصر الأصلي
+  relatedType             String   @db.VarChar(50)
+
+  /// مسار الملف في نظام الأرشفة
+  filePath                String?
+
+  /// بيانات إضافية للبحث والفهرسة الذكية
+  metadata                Json
+
+  /// مستوى الوصول للأرشيف
+  accessLevel             String   @default("restricted") @db.VarChar(20)
+
+  /// فترة الاحتفاظ بالأرشيف بالسنوات
+  retentionPeriod         Int
+
+  /// تاريخ الأرشفة
+  archivedAt              DateTime @default(now())
+
+  /// الموظف المسؤول عن الأرشفة
+  archivedBy              String
+
+  /// وسوم للبحث والتصنيف الذكي
+  tags                    String[]
+
+  /// معرف المراسلة المرتبطة بالأرشيف
+  relatedCorrespondenceId String?
+
+  /// معرف القرار المرتبط بالأرشيف
+  relatedDecisionId       String?
+
+  /// معرف التقرير المرتبط بالأرشيف
+  relatedReportId         String?
+
+  /// تاريخ إنشاء الأرشيف
+  createdAt               DateTime @default(now())
+
+  // العلاقات مع النماذج الأخرى
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  decision                MinisterDecision?       @relation(fields: [relatedDecisionId], references: [id])
+  report                  MinisterReport?         @relation(fields: [relatedReportId], references: [id])
+
+  @@map("archives")
+}
+
+// نظام التكامل الشامل مع الجهات الحكومية الأخرى
+// يوفر واجهات برمجية موحدة لتبادل البيانات والمعلومات بأمان
+model ExternalApiIntegration {
+  /// المعرف الفريد للتكامل
+  id             String   @id @default(cuid())
+
+  /// اسم التكامل الفريد
+  name           String   @unique @db.VarChar(100)
+
+  /// وصف التكامل وأغراضه
+  description    String
+
+  /// عنوان URL الأساسي للـ API
+  baseUrl        String   @db.VarChar(255)
+
+  /// مفتاح المصادقة المشفر
+  apiKey         String   @map("encrypted_api_key")
+
+  /// حالة التكامل الحالية
+  status         String   @default("active") @db.VarChar(20)
+
+  /// آخر تاريخ للمزامنة الناجحة
+  lastSync       DateTime?
+
+  /// تردد المزامنة المطلوب
+  syncFrequency  String   @default("daily") @db.VarChar(20)
+
+  /// قائمة نقاط النهاية المتاحة
+  endpoints      Json
+
+  /// طرق المصادقة المدعومة
+  authentication Json
+
+  /// حد المعدل للطلبات في الساعة
+  rateLimit      Int      @default(1000)
+
+  /// تاريخ إنشاء التكامل
+  createdAt      DateTime @default(now())
+
+  /// آخر تحديث للتكامل
+  updatedAt      DateTime @updatedAt
+
+  // العلاقات مع النماذج الأخرى
+  apiLogs        ApiLog[]
+
+  @@map("external_api_integrations")
+}
+
+// سجل مفصل لجميع طلبات API الواردة والصادرة
+// يساعد في مراقبة الأداء وتتبع الأخطاء وتحليل الاستخدام
+model ApiLog {
+  /// المعرف الفريد للسجل
+  id            String   @id @default(cuid())
+
+  /// معرف التكامل المرتبط بهذا السجل
+  integrationId String
+
+  /// نقطة النهاية المستخدمة
+  endpoint      String   @db.VarChar(255)
+
+  /// طريقة HTTP المستخدمة
+  method        String   @db.VarChar(10)
+
+  /// بيانات الطلب المرسل
+  requestData   Json?
+
+  /// بيانات الرد المستلم
+  responseData  Json?
+
+  /// رمز حالة الرد HTTP
+  statusCode    Int
+
+  /// زمن الاستجابة بالميلي ثانية
+  responseTime  Int
+
+  /// نجاح أو فشل الطلب
+  success       Boolean
+
+  /// رسالة الخطأ (إن وجدت)
+  errorMessage  String?
+
+  /// تاريخ ووقت تسجيل الطلب
+  timestamp     DateTime @default(now())
+
+  // العلاقات مع النماذج الأخرى
+  integration   ExternalApiIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@map("api_logs")
+}
+
+// نظام إدارة الإحصائيات المخصصة للوحة تحكم الوزير
+// يسمح بإنشاء وتخصيص الإحصائيات حسب احتياجات الوزير والإدارات المختلفة
+model MinisterStat {
+  /// المعرف الفريد للإحصائية
+  id         String   @id @default(cuid())
+
+  /// عنوان الإحصائية المعروض
+  title      String   @db.VarChar(100)
+
+  /// القيمة الرئيسية للإحصائية (رقمية أو نصية)
+  value      String   @db.VarChar(50)
+
+  /// الوصف الفرعي للإحصائية
+  subtitle   String?  @db.VarChar(255)
+
+  /// اسم الأيقونة المستخدمة في العرض
+  icon       String   @default("Mail") @db.VarChar(50)
+
+  /// لون الإحصائية في الواجهة
+  color      String   @default("text-blue-600") @db.VarChar(30)
+
+  /// اتجاه التغيير في القيمة
+  trend      String   @default("+0%") @db.VarChar(20)
+
+  /// قيمة التغيير الرقمية
+  trendValue Float    @default(0)
+
+  /// نسبة التقدم (من 0 إلى 100)
+  progress   Int?
+
+  /// الهدف المطلوب للإحصائية
+  target     String?  @db.VarChar(50)
+
+  /// حالة الإحصائية حسب القيمة
+  status     String   @default("info") @db.VarChar(20)
+
+  /// هل الإحصائية نشطة ومرئية
+  isActive   Boolean  @default(true)
+
+  /// ترتيب عرض الإحصائية في اللوحة
+  position   Int      @default(0)
+
+  /// تاريخ إنشاء الإحصائية
+  createdAt  DateTime @default(now())
+
+  /// آخر تحديث للإحصائية
+  updatedAt  DateTime @updatedAt
+
+  @@map("minister_stats")
+}
+
+// نظام الحوكمة الرقمية والشفافية
+// يدير عمليات الحوكمة الرقمية والشفافية في النظام التعليمي
+model Governance {
+  /// المعرف الفريد للحوكمة
+  id          String   @id @default(cuid())
+
+  /// عنوان الحوكمة
+  title       String
+
+  /// وصف الحوكمة
+  description String
+
+  /// نوع الحوكمة
+  type        String   @db.VarChar(50)
+
+  /// حالة الحوكمة
+  status      String   @default("active") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("governance")
+}
+
+// نظام التخطيط الاستراتيجي والبحوث المستقبلية
+// يدير عمليات التخطيط الاستراتيجي والبحوث المستقبلية
+model StrategicPlanning {
+  /// المعرف الفريد للتخطيط
+  id          String   @id @default(cuid())
+
+  /// عنوان التخطيط
+  title       String
+
+  /// وصف التخطيط
+  description String
+
+  /// نوع التخطيط
+  type        String   @db.VarChar(50)
+
+  /// حالة التخطيط
+  status      String   @default("draft") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("strategic_planning")
+}
+
+// نظام النشاطات الطلابية والثقافية
+// يدير عمليات النشاطات الطلابية والثقافية
+model StudentActivities {
+  /// المعرف الفريد للنشاط
+  id          String   @id @default(cuid())
+
+  /// عنوان النشاط
+  title       String
+
+  /// وصف النشاط
+  description String
+
+  /// نوع النشاط
+  type        String   @db.VarChar(50)
+
+  /// حالة النشاط
+  status      String   @default("planned") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("student_activities")
+}
+
+// نظام الشؤون القانونية والامتثال
+// يدير عمليات الشؤون القانونية والامتثال
+model LegalCompliance {
+  /// المعرف الفريد للشؤون القانونية
+  id          String   @id @default(cuid())
+
+  /// عنوان الشؤون القانونية
+  title       String
+
+  /// وصف الشؤون القانونية
+  description String
+
+  /// نوع الشؤون القانونية
+  type        String   @db.VarChar(50)
+
+  /// حالة الشؤون القانونية
+  status      String   @default("active") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("legal_compliance")
+}
+
+// نظام الصحة الجامعية والخدمات الطبية
+// يدير عمليات الصحة الجامعية والخدمات الطبية
+model UniversityHealth {
+  /// المعرف الفريد للصحة
+  id          String   @id @default(cuid())
+
+  /// عنوان الصحة
+  title       String
+
+  /// وصف الصحة
+  description String
+
+  /// نوع الصحة
+  type        String   @db.VarChar(50)
+
+  /// حالة الصحة
+  status      String   @default("active") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("university_health")
+}
+
+// نظام البنية التحتية الجامعية والتجهيزات
+// يدير عمليات البنية التحتية الجامعية والتجهيزات
+model InfrastructureFacilities {
+  /// المعرف الفريد للبنية التحتية
+  id          String   @id @default(cuid())
+
+  /// عنوان البنية التحتية
+  title       String
+
+  /// وصف البنية التحتية
+  description String
+
+  /// نوع البنية التحتية
+  type        String   @db.VarChar(50)
+
+  /// حالة البنية التحتية
+  status      String   @default("operational") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("infrastructure_facilities")
+}
+
+// نظام شؤون الابتعاث والمنح
+// يدير عمليات شؤون الابتعاث والمنح
+model Scholarships {
+  /// المعرف الفريد للابتعاث
+  id          String   @id @default(cuid())
+
+  /// عنوان الابتعاث
+  title       String
+
+  /// وصف الابتعاث
+  description String
+
+  /// نوع الابتعاث
+  type        String   @db.VarChar(50)
+
+  /// حالة الابتعاث
+  status      String   @default("open") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("scholarships")
+}
+
+// نظام التعلم الإلكتروني والتعلم الذكي
+// يدير عمليات التعلم الإلكتروني والتعلم الذكي
+model Elearning {
+  /// المعرف الفريد للتعلم الإلكتروني
+  id          String   @id @default(cuid())
+
+  /// عنوان التعلم الإلكتروني
+  title       String
+
+  /// وصف التعلم الإلكتروني
+  description String
+
+  /// نوع التعلم الإلكتروني
+  type        String   @db.VarChar(50)
+
+  /// حالة التعلم الإلكتروني
+  status      String   @default("active") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("elearning")
+}
+
+// نظام المناطق والفروع والجامعات المحلية
+// يدير عمليات المناطق والفروع والجامعات المحلية
+model RegionsBranches {
+  /// المعرف الفريد للمناطق
+  id          String   @id @default(cuid())
+
+  /// عنوان المناطق
+  title       String
+
+  /// وصف المناطق
+  description String
+
+  /// نوع المناطق
+  type        String   @db.VarChar(50)
+
+  /// حالة المناطق
+  status      String   @default("active") @db.VarChar(20)
+
+  /// تاريخ الإنشاء
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث
+  updatedAt   DateTime @updatedAt
+
+  @@map("regions_branches")
+}
+
+// نظام التنبيهات الاستباقية المتقدمة
+// نسخة متقدمة من نظام التنبيهات الاستباقية مع إمكانيات أكثر تطوراً
+model AdvancedPredictiveAlerts {
+  /// المعرف الفريد للتنبيه المتقدم
+  id                      String   @id @default(cuid())
+
+  /// عنوان التنبيه المتقدم
+  title                   String
+
+  /// وصف مفصل للتنبيه المتقدم وأسبابه
+  description             String
+
+  /// نوع التنبيه حسب طبيعته المتقدمة
+  advancedType            String   @db.VarChar(50)
+
+  /// أولوية التنبيه المتقدم
+  priority                String   @default("high") @db.VarChar(20)
+
+  /// حالة التنبيه في دورة العمل المتقدمة
+  status                  String   @default("active") @db.VarChar(20)
+
+  /// التاريخ المتوقع لحدوث الحدث المتقدم
+  predictedDate           DateTime
+
+  /// درجة الثقة في دقة التوقع المتقدم (من 0 إلى 1)
+  confidence              Float    @db.Real
+
+  /// مستوى التأثير المتوقع المتقدم
+  impact                  String   @db.VarChar(50)
+
+  /// المجال المتأثر بالتنبيه المتقدم
+  affectedArea            String   @db.VarChar(100)
+
+  /// الإجراء الموصى به للتعامل مع التنبيه المتقدم
+  recommendedAction       String
+
+  /// خوارزمية التنبؤ المستخدمة
+  predictionAlgorithm     String   @db.VarChar(100)
+
+  /// البيانات التاريخية المستخدمة في التنبؤ
+  historicalData          Json
+
+  /// العوامل المؤثرة في التنبؤ المتقدم
+  influencingFactors      Json
+
+  /// السيناريوهات المحتملة للتنبيه
+  scenarios               Json
+
+  /// التوصيات المتقدمة للتعامل مع التنبيه
+  advancedRecommendations Json
+
+  /// الموظف المسؤول عن مراجعة التنبيه
+  reviewedBy              String?
+
+  /// تاريخ المراجعة
+  reviewedAt              DateTime?
+
+  /// حالة المراجعة
+  reviewStatus            String   @default("pending") @db.VarChar(20)
+
+  /// تاريخ إنشاء التنبيه المتقدم
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للتنبيه المتقدم
+  updatedAt               DateTime @updatedAt
+
+  /// معرف القرار المرتبط بالتنبيه المتقدم
+  relatedDecisionId       String?
+
+  /// معرف المراسلة المرتبطة بالتنبيه المتقدم
+  relatedCorrespondenceId String?
+
+  /// معرف الاجتماع المرتبط بالتنبيه المتقدم
+  relatedMeetingId        String?
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision?       @relation(fields: [relatedDecisionId], references: [id])
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  meeting                 MinisterMeeting?        @relation(fields: [relatedMeetingId], references: [id])
+
+  @@map("advanced_predictive_alerts")
+}
+
+// نظام إدارة الميزانية الذكية
+// يدير الميزانيات والمصروفات بطريقة ذكية مع التنبؤ والتحليل المالي
+model SmartBudgetManager {
+  /// المعرف الفريد لإدارة الميزانية
+  id                      String   @id @default(cuid())
+
+  /// عنوان إدارة الميزانية
+  title                   String
+
+  /// وصف إدارة الميزانية
+  description             String
+
+  /// نوع الميزانية (تشغيلية، استثمارية، طوارئ)
+  budgetType              String   @db.VarChar(50)
+
+  /// إجمالي الميزانية المخصصة
+  totalBudget             Float
+
+  /// الميزانية المستخدمة حتى الآن
+  usedBudget              Float    @default(0)
+
+  /// الميزانية المتبقية
+  remainingBudget         Float    @default(0)
+
+  /// نسبة الاستخدام من الميزانية (من 0 إلى 100)
+  utilizationPercentage   Float    @default(0)
+
+  /// العملة المستخدمة في الميزانية
+  currency                String   @default("SAR") @db.VarChar(10)
+
+  /// تاريخ بدء الميزانية
+  startDate               DateTime
+
+  /// تاريخ انتهاء الميزانية
+  endDate                 DateTime
+
+  /// حالة الميزانية
+  status                  String   @default("active") @db.VarChar(20)
+
+  /// أولوية الميزانية
+  priority                String   @default("medium") @db.VarChar(20)
+
+  /// تفاصيل بنود الميزانية
+  budgetItems             Json
+
+  /// التكاليف المتوقعة للفترة القادمة
+  projectedCosts          Json
+
+  /// المدخرات المحتملة
+  potentialSavings        Json
+
+  /// عوامل المخاطر المالية
+  financialRisks          Json
+
+  /// مؤشرات الأداء المالي
+  financialKPIs           Json
+
+  /// التنبؤات المالية المستقبلية
+  financialForecasts      Json
+
+  /// الموافقات المطلوبة للميزانية
+  requiredApprovals       Json
+
+  /// الموظف المسؤول عن إدارة الميزانية
+  budgetManager           String
+
+  /// الإدارة المالكة للميزانية
+  owningDepartment        String
+
+  /// معرف القرار المرتبط بالميزانية
+  relatedDecisionId       String?
+
+  /// معرف المشروع المرتبط بالميزانية
+  relatedProjectId        String?
+
+  /// تاريخ إنشاء إدارة الميزانية
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث لإدارة الميزانية
+  updatedAt               DateTime @updatedAt
+
+  /// الموظف الذي أنشأ الميزانية
+  createdBy               String
+
+  /// آخر موظف قام بالتعديل
+  modifiedBy              String?
+
+  // العلاقات مع النماذج الأخرى
+  decision                MinisterDecision? @relation(fields: [relatedDecisionId], references: [id])
+  project                 RelatedProjects?  @relation(fields: [relatedProjectId], references: [id])
+
+  @@map("smart_budget_manager")
+}

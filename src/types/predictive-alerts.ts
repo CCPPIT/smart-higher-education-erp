@@ -5,7 +5,7 @@
 export interface CreatePredictiveAlertInput {
   title: string;
   description: string;
-  type: 'deadline' | 'performance' | 'risk' | 'opportunity' | 'maintenance';
+  type: 'risk' | 'opportunity' | 'warning' | 'info';
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
   predictedDate: string;
@@ -15,13 +15,17 @@ export interface CreatePredictiveAlertInput {
   recommendedAction: string;
   aiGenerated: boolean;
   category: string;
+  scheduledFor?: string;
 }
+
+// أنواع البيانات للتنبيهات الاستباقية
+// تحدد هيكل البيانات المستخدم في التطبيق
 
 export interface PredictiveAlert {
   id: string;
   title: string;
   description: string;
-  type: 'deadline' | 'performance' | 'risk' | 'opportunity' | 'maintenance';
+  type: 'risk' | 'opportunity' | 'warning' | 'info';
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
   predictedDate: string;
@@ -65,11 +69,10 @@ export interface AlertStats {
 
 // أنواع التنبيهات المتاحة
 export const ALERT_TYPES = {
-  deadline: 'موعد نهائي',
-  performance: 'أداء',
   risk: 'مخاطر',
   opportunity: 'فرص',
-  maintenance: 'صيانة'
+  warning: 'تحذير',
+  info: 'معلومات'
 } as const;
 
 export const ALERT_PRIORITIES = {

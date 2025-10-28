@@ -1,0 +1,21 @@
+// ============================================================================
+// Main Database Schema - Smart Higher Education Management System
+// Combines all schema modules for comprehensive organization and maintainability
+// Created: 2025
+// Version: 1.0.0
+// ============================================================================
+
+// Import basic configurations (generator and database)
+include "./base.prisma"
+
+// Import enums used in the system
+include "./enums.prisma"
+
+// Import core system models
+include "./core.prisma"
+
+// Import AI-related models
+include "./ai.prisma"
+
+// Import advanced and additional models
+include "./advanced.prisma"

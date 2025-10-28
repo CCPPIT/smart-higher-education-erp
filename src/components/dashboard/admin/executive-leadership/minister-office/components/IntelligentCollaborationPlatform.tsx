@@ -175,7 +175,7 @@ export const IntelligentCollaborationPlatform: React.FC<IntelligentCollaboration
     if (!messageInput.trim() || !activeChannel) return;
 
     try {
-      await sendMessageMutation.mutateAsync({
+      await sendMessageMutation.mutate({
         channelId: activeChannel,
         content: messageInput,
         type: 'text'
@@ -193,7 +193,7 @@ export const IntelligentCollaborationPlatform: React.FC<IntelligentCollaboration
     if (!activeChannel) return;
 
     try {
-      await startVideoCallMutation.mutateAsync({
+      await startVideoCallMutation.mutate({
         channelId: activeChannel
       });
       setIsVideoCallActive(true);
@@ -209,12 +209,12 @@ export const IntelligentCollaborationPlatform: React.FC<IntelligentCollaboration
 
   const generateAIResponse = async (context: string) => {
     try {
-      const response = await generateAIResponseMutation.mutateAsync({
+      const response = await generateAIResponseMutation.mutate({
         query: `بناءً على السياق التالي، قدم رد ذكي ومفيد: ${context}`,
         context: { channelId: activeChannel, messageContext: context }
       });
 
-      await sendMessageMutation2.mutateAsync({
+      await sendMessageMutation2.mutate({
         channelId: activeChannel || '',
         content: response.response,
         type: 'ai_response'

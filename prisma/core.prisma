@@ -1,0 +1,374 @@
+// ============================================================================
+// ملف النماذج الأساسية للنظام
+// يحتوي على النماذج الأساسية مثل المراسلات والقرارات والاجتماعات
+// تاريخ الإنشاء: 2025
+// الإصدار: 1.0.0
+// ============================================================================
+
+// نظام إدارة المراسلات الوزارية الشامل
+// يدير جميع أنواع المراسلات الواردة والصادرة مع تتبع كامل للدورة المستندية
+model MinisterCorrespondence {
+  /// المعرف الفريد للمراسلة
+  id          String   @id @default(cuid())
+
+  /// عنوان المراسلة
+  subject     String
+
+  /// محتوى المراسلة الكامل
+  content     String
+
+  /// معرف المرسل (إدارة داخلية أو جهة خارجية)
+  senderId    String
+
+  /// نوع المرسل (داخلي أو خارجي)
+  senderType  String   @db.VarChar(20)
+
+  /// أولوية المراسلة
+  priority    String   @default("medium") @db.VarChar(20)
+
+  /// حالة المراسلة في دورة العمل
+  status      String   @default("pending") @db.VarChar(20)
+
+  /// تصنيف المراسلة حسب طبيعتها
+  category    String   @db.VarChar(50)
+
+  /// قائمة بالمرفقات المصاحبة للمراسلة
+  attachments Json?
+
+  /// تاريخ الاستحقاق للمراسلة (إن وجد)
+  dueDate     DateTime?
+
+  /// تاريخ إنشاء المراسلة
+  createdAt   DateTime @default(now())
+
+  /// آخر تحديث للمراسلة
+  updatedAt   DateTime @updatedAt
+
+  // العلاقات مع النماذج الأخرى
+  activities  Activity[]
+  archives    Archive[]
+  signatures  DigitalSignature[]
+  decisions   MinisterDecision[]
+  meetings    MinisterMeeting[]
+  reports     MinisterReport[]
+  alerts      PredictiveAlert[]
+
+  @@map("minister_correspondence")
+}
+
+// نظام إدارة القرارات الوزارية الشامل
+// يتتبع دورة حياة القرار من الصياغة وحتى التنفيذ مع ربط بالمراسلات والاجتماعات
+model MinisterDecision {
+  /// المعرف الفريد للقرار
+  id                      String   @id @default(cuid())
+
+  /// عنوان القرار
+  title                   String
+
+  /// وصف تفصيلي للقرار
+  description             String
+
+  /// نوع القرار حسب طبيعته
+  decisionType            String   @db.VarChar(50)
+
+  /// أولوية تنفيذ القرار
+  priority                String   @default("medium") @db.VarChar(20)
+
+  /// حالة القرار في دورة العمل
+  status                  String   @default("draft") @db.VarChar(20)
+
+  /// رقم القرار الرسمي الفريد
+  decisionNumber          String   @unique @db.VarChar(50)
+
+  /// الموظف المسؤول عن اعتماد القرار
+  approvedBy              String?
+
+  /// تاريخ اعتماد القرار
+  approvedAt              DateTime?
+
+  /// تاريخ التنفيذ المخطط للقرار
+  implementationDate      DateTime?
+
+  /// الميزانية المخصصة لتنفيذ القرار (إن وجدت)
+  budget                  Float?
+
+  /// معرف المراسلة المرتبطة بهذا القرار
+  relatedCorrespondenceId String?
+
+  /// تاريخ إنشاء القرار
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للقرار
+  updatedAt               DateTime @updatedAt
+
+  // العلاقات مع النماذج الأخرى
+  activities              Activity[]
+  archives                Archive[]
+  signatures              DigitalSignature[]
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  meetings                MinisterMeeting[]
+  reports                 MinisterReport[]
+  aiAnalyses              AiDecisionAnalysis[]
+  impactAssessments       ImpactAssessment[]
+  riskManagement          SmartRiskManagement[]
+  costBenefitAnalyses     CostBenefitAnalysis[]
+  smartRecommendations    SmartRecommendations[]
+  relatedProjects         RelatedProjects[]
+  smartNotifications      SmartNotifications[]
+  sentimentAnalyses       SentimentAnalysis[]
+  outcomePredictions      OutcomePrediction[]
+  documentManager         SmartDocumentManager[]
+  collaborations          CollaborationSystem[]
+  evaluations             EvaluationReview[]
+  automatedTasks          AutomatedTasks[]
+  advancedAlerts          AdvancedPredictiveAlerts[]
+  budgetManagement        SmartBudgetManager[]
+
+  @@map("minister_decisions")
+}
+
+// نظام إدارة الاجتماعات الوزارية الشامل
+// يدير جدولة وتنظيم وحفظ محاضر جميع الاجتماعات الرسمية
+model MinisterMeeting {
+  /// المعرف الفريد للاجتماع
+  id                      String   @id @default(cuid())
+
+  /// عنوان الاجتماع
+  title                   String
+
+  /// وصف تفصيلي للاجتماع وأهدافه
+  description             String
+
+  /// نوع الاجتماع حسب طبيعته
+  meetingType             String   @db.VarChar(50)
+
+  /// التاريخ والوقت المحدد للاجتماع
+  scheduledDate           DateTime
+
+  /// وقت البدء الفعلي للاجتماع
+  actualStartTime         DateTime?
+
+  /// وقت الانتهاء الفعلي للاجتماع
+  actualEndTime           DateTime?
+
+  /// المكان الفعلي للاجتماع (إن وجد)
+  location                String?
+
+  /// رابط الاجتماع الافتراضي (إن وجد)
+  virtualLink             String?
+
+  /// حالة الاجتماع في دورة العمل
+  status                  String   @default("scheduled") @db.VarChar(20)
+
+  /// جدول أعمال الاجتماع بالتفصيل
+  agenda                  Json?
+
+  /// قائمة المشاركين والحضور
+  attendees               Json?
+
+  /// محاضر الاجتماع والقرارات المتخذة
+  minutes                 String?
+
+  /// الإجراءات المطلوبة بعد الاجتماع
+  followUpActions         Json?
+
+  /// معرف المراسلة المرتبطة بالاجتماع
+  relatedCorrespondenceId String?
+
+  /// معرف القرار المرتبط بالاجتماع
+  relatedDecisionId       String?
+
+  /// تاريخ إنشاء الاجتماع
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للاجتماع
+  updatedAt               DateTime @updatedAt
+
+  // العلاقات مع النماذج الأخرى
+  activities              Activity[]
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  decision                MinisterDecision?       @relation(fields: [relatedDecisionId], references: [id])
+  reports                 MinisterReport[]
+
+  @@map("minister_meetings")
+}
+
+// نظام التوقيع الرقمي الآمن والمشفر
+// يضمن صحة وأصالة الوثائق الرسمية مع إمكانية التحقق الرقمي
+model DigitalSignature {
+  /// المعرف الفريد للتوقيع
+  id                      String   @id @default(cuid())
+
+  /// معرف الوثيقة المراد توقيعها
+  documentId              String
+
+  /// نوع الوثيقة الموقعة
+  documentType            String   @db.VarChar(50)
+
+  /// معرف الموقع الرقمي
+  signerId                String
+
+  /// المنصب الوظيفي للموقع
+  signerRole              String   @db.VarChar(50)
+
+  /// الهاش المشفر للتوقيع الرقمي
+  signatureHash           String   @db.VarChar(255)
+
+  /// طريقة التوقيع المستخدمة
+  signatureMethod         String   @default("digital") @db.VarChar(50)
+
+  /// تاريخ ووقت التوقيع
+  signedAt                DateTime @default(now())
+
+  /// حالة صحة التوقيع
+  isValid                 Boolean  @default(true)
+
+  /// بيانات التحقق من صحة التوقيع
+  verificationData        Json?
+
+  /// معرف المراسلة المرتبطة بالتوقيع
+  relatedCorrespondenceId String?
+
+  /// معرف القرار المرتبط بالتوقيع
+  relatedDecisionId       String?
+
+  /// تاريخ إنشاء التوقيع
+  createdAt               DateTime @default(now())
+
+  // العلاقات مع النماذج الأخرى
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  decision                MinisterDecision?       @relation(fields: [relatedDecisionId], references: [id])
+
+  @@map("digital_signatures")
+}
+
+// نظام التقارير الإدارية والأداء
+// يولد تقارير شاملة عن الأداء والإنجازات مع إمكانية التحليل والمقارنة
+model MinisterReport {
+  /// المعرف الفريد للتقرير
+  id                      String   @id @default(cuid())
+
+  /// عنوان التقرير
+  title                   String
+
+  /// نوع التقرير حسب الدورية
+  type                    String   @db.VarChar(50)
+
+  /// تصنيف التقرير حسب المجال
+  category                String   @db.VarChar(50)
+
+  /// معرف الإدارة المرسلة للتقرير
+  departmentId            String
+
+  /// محتوى التقرير الكامل
+  content                 String
+
+  /// ملخص تنفيذي مختصر للتقرير
+  summary                 String?
+
+  /// المؤشرات والإحصائيات الرئيسية
+  metrics                 Json?
+
+  /// التوصيات والمقترحات
+  recommendations         Json?
+
+  /// المرفقات المصاحبة للتقرير
+  attachments             Json?
+
+  /// أولوية التقرير
+  priority                String   @default("medium") @db.VarChar(20)
+
+  /// حالة التقرير في دورة العمل
+  status                  String   @default("draft") @db.VarChar(20)
+
+  /// تاريخ تقديم التقرير
+  submittedAt             DateTime?
+
+  /// تاريخ مراجعة التقرير
+  reviewedAt              DateTime?
+
+  /// الموظف المسؤول عن مراجعة التقرير
+  reviewedBy              String?
+
+  /// معرف المراسلة المرتبطة بالتقرير
+  relatedCorrespondenceId String?
+
+  /// معرف القرار المرتبط بالتقرير
+  relatedDecisionId       String?
+
+  /// معرف الاجتماع المرتبط بالتقرير
+  relatedMeetingId        String?
+
+  /// تاريخ إنشاء التقرير
+  createdAt               DateTime @default(now())
+
+  /// آخر تحديث للتقرير
+  updatedAt               DateTime @updatedAt
+
+  // العلاقات مع النماذج الأخرى
+  archives                Archive[]
+  correspondence          MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  decision                MinisterDecision?       @relation(fields: [relatedDecisionId], references: [id])
+  meeting                 MinisterMeeting?        @relation(fields: [relatedMeetingId], references: [id])
+
+  @@map("minister_reports")
+}
+
+// نظام الأنشطة والمهام اليومية
+// يتتبع جميع الأنشطة والمهام اليومية مع ربطها بالمراسلات والقرارات والاجتماعات
+model Activity {
+  /// المعرف الفريد للنشاط
+  id                       String   @id @default(cuid())
+
+  /// نوع النشاط حسب طبيعته
+  type                     String   @db.VarChar(100)
+
+  /// عنوان النشاط المختصر
+  title                    String   @db.VarChar(255)
+
+  /// وصف مفصل للنشاط
+  description              String?
+
+  /// أولوية النشاط
+  priority                 String   @default("متوسط") @db.VarChar(20)
+
+  /// حالة النشاط في دورة العمل
+  status                   String   @default("pending") @db.VarChar(20)
+
+  /// الموظف المسؤول عن تنفيذ النشاط
+  assignee                 String?  @db.VarChar(100)
+
+  /// تصنيف النشاط حسب فئته
+  category                 String?  @db.VarChar(50)
+
+  /// عدد المرفقات المصاحبة للنشاط
+  attachments              Int      @default(0)
+
+  /// عدد التعليقات على النشاط
+  comments                 Int      @default(0)
+
+  /// الوقت المعروض للنشاط (مثل "منذ ساعتين")
+  time                     String?  @db.VarChar(50)
+
+  /// تاريخ إنشاء النشاط
+  createdAt                DateTime @default(now())
+
+  /// آخر تحديث للنشاط
+  updatedAt                DateTime @updatedAt
+
+  /// معرف المراسلة المرتبطة بالنشاط (اختياري)
+  relatedCorrespondenceId  String?
+
+  /// معرف القرار المرتبط بالنشاط (اختياري)
+  relatedDecisionId        String?
+
+  /// معرف الاجتماع المرتبط بالنشاط (اختياري)
+  relatedMeetingId         String?
+
+  // العلاقات مع النماذج الأخرى
+  MinisterCorrespondence   MinisterCorrespondence? @relation(fields: [relatedCorrespondenceId], references: [id])
+  MinisterDecision         MinisterDecision?       @relation(fields: [relatedDecisionId], references: [id])
+  MinisterMeeting          MinisterMeeting?        @relation(fields: [relatedMeetingId], references: [id])
+
+  @@map("activities")
+}
